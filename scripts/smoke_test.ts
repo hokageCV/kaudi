@@ -22,7 +22,7 @@ function simulate_one_game(max_rolls = 20000): { rolls: number; winner: number |
     }
 
     const chosen = actions[Math.floor(Math.random() * actions.length)];
-    state = play_action(state, chosen);
+    state = play_action(state, chosen).state;
   }
 
   return { rolls, winner: state.winner };

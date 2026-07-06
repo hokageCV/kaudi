@@ -71,11 +71,27 @@ export function get_valid_actions(state: GameState): Action[] {
   return compute_valid_actions(state);
 }
 
+export interface TurnEvent {
+  state: GameState;
+  captured_player_index: number | null;
+  reached_home: boolean;
+}
+
 /** Applies the chosen action and progresses the turn (extra turn or next player). */
-export function play_action(state: GameState, action: Action): GameState {
-  const after_action = apply_action(state, action);
-  if (after_action.winner !== null) return after_action;
-  return advance_or_continue(after_action);
+export function play_action(state: GameState, action: Action): TurnEvent {
+  const result = apply_action(state, action);
+  if (result.state.winner !== null) {
+    return {
+      state: result.state,
+      captured_player_index: result.captured_player_index,
+      reached_home: result.reached_home,
+    };
+  }
+  return {
+    state: advance_or_continue(result.state),
+    captured_player_index: result.captured_player_index,
+    reached_home: result.reached_home,
+  };
 }
 
 /** Call when get_valid_actions returns [] after a roll — no move possible this roll. */

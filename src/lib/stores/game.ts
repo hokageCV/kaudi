@@ -12,33 +12,54 @@ function make_game_store() {
   let state = $state<GameState>(create_initial_state());
   let valid_actions = $state<Action[]>([]);
   let no_moves_last_roll = $state(false);
+  let last_message = $state("");
 
   function roll() {
-    if (state.shell_value !== null) return; // already rolled, must act first
+    if (state.shell_value !== null || state.winner !== null) return;
     no_moves_last_roll = false;
+    last_message = "";
+
+    const roller_index = state.current_player;
     state = roll_for_current_player(state);
+
     if (state.shell_value === null) {
-      // forfeited via three-in-a-row, nothing to act on
+      // forfeited via three-in-a-row
       valid_actions = [];
+      last_message = `${state.players[roller_index].name} rolled Chowka/Ashta 3 times — turn forfeited.`;
       return;
     }
+
     valid_actions = get_valid_actions(state);
     if (valid_actions.length === 0) {
       no_moves_last_roll = true;
+      last_message = "No valid moves — turn passed.";
       state = skip_empty_roll(state);
     }
   }
 
   function choose(action: Action) {
-    state = play_action(state, action);
+    const actor_index = state.current_player;
+    const result = play_action(state, action);
+    state = result.state;
     valid_actions = [];
     no_moves_last_roll = false;
+
+    const actor_name = state.players[actor_index].name;
+    if (result.captured_player_index !== null) {
+      const victim_name = state.players[result.captured_player_index].name;
+      last_message = `${actor_name} captured ${victim_name}'s piece — extra turn!`;
+    } else if (result.reached_home) {
+      last_message = `${actor_name} brought a piece home — extra turn!`;
+    } else {
+      last_message = "";
+    }
   }
 
   function restart() {
     state = create_initial_state();
     valid_actions = [];
     no_moves_last_roll = false;
+    last_message = "";
   }
 
   return {
@@ -50,6 +71,9 @@ function make_game_store() {
     },
     get no_moves_last_roll() {
       return no_moves_last_roll;
+    },
+    get last_message() {
+      return last_message;
     },
     roll,
     choose,

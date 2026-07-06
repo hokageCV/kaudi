@@ -82,22 +82,28 @@ function find_piece(state: GameState, piece_id: string): Piece {
   throw new Error(`piece not found: ${piece_id}`);
 }
 
-/** Applies a chosen action, returns a new state. Does not advance the turn. */
-export function apply_action(state: GameState, action: Action): GameState {
+export interface ActionResult {
+  state: GameState;
+  captured_player_index: number | null;
+  reached_home: boolean;
+}
+
+/** Applies a chosen action. Does not advance the turn. */
+export function apply_action(state: GameState, action: Action): ActionResult {
   const next: GameState = structuredClone(state);
   const piece = find_piece(next, action.piece_id);
   const player = next.players[piece.player_index];
 
   let reached_home = false;
-  let captured = false;
+  let captured_player_index: number | null = null;
 
   if (action.kind === "enter") {
     const entry_coord = path_for_player(piece.player_index)[0];
     const check = landing_result(next, piece, entry_coord);
     piece.progress = 0;
     if (check.result === "capture" && check.captured) {
-      captured = true;
       const victim = find_piece(next, check.captured.id);
+      captured_player_index = victim.player_index;
       victim.progress = -1;
     }
   } else {
@@ -105,23 +111,23 @@ export function apply_action(state: GameState, action: Action): GameState {
     const check = landing_result(next, piece, target_coord);
     piece.progress = action.target_progress;
     if (check.result === "capture" && check.captured) {
-      captured = true;
       const victim = find_piece(next, check.captured.id);
+      captured_player_index = victim.player_index;
       victim.progress = -1;
     }
     reached_home = action.target_progress === HOME_INDEX;
   }
 
-  if (captured) player.has_captured = true;
+  if (captured_player_index !== null) player.has_captured = true;
 
-  if (grants_extra_turn(next.shell_value ?? 0) || captured || reached_home) {
+  if (grants_extra_turn(next.shell_value ?? 0) || captured_player_index !== null || reached_home) {
     next.extra_turn_queue += 1;
   }
 
   const all_home = player.pieces.every((p) => p.progress === HOME_INDEX);
   if (all_home) next.winner = player.index;
 
-  return next;
+  return { state: next, captured_player_index, reached_home };
 }
 
 export function player_pieces_home_count(state: GameState, player_index: number): number {

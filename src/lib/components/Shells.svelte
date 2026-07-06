@@ -3,7 +3,6 @@
 
   const state = $derived(game_store.state);
   const can_roll = $derived(state.shell_value === null && state.winner === null);
-  const no_moves = $derived(game_store.no_moves_last_roll);
 </script>
 
 <div class="flex flex-col items-center gap-2">
@@ -29,17 +28,15 @@
     {/if}
   </button>
 
-  {#if no_moves}
-    <p class="text-xs text-text/60">No valid moves — turn passed.</p>
+  {#if game_store.last_message}
+    <p class="text-xs text-text/60 text-center max-w-xs">{game_store.last_message}</p>
   {/if}
 
-  {#if state.winner !== null}
-    <button
-      type="button"
-      class="text-xs underline text-text/60"
-      onclick={game_store.restart}
-    >
-      Play again
-    </button>
-  {/if}
+  <button
+    type="button"
+    class="text-xs underline text-text/60"
+    onclick={game_store.restart}
+  >
+    Restart game
+  </button>
 </div>
