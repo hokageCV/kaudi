@@ -5,11 +5,12 @@ import {
   play_action,
   skip_empty_roll,
 } from "../game/game";
+import { save_state, load_state, clear_state } from "../game/storage";
 import type { Action } from "../game/rules";
 import type { GameState } from "../game/types";
 
 function make_game_store() {
-  let state = $state<GameState>(create_initial_state());
+  let state = $state<GameState>(load_state() ?? create_initial_state());
   let valid_actions = $state<Action[]>([]);
   let no_moves_last_roll = $state(false);
   let last_message = $state("");
@@ -26,6 +27,7 @@ function make_game_store() {
       // forfeited via three-in-a-row
       valid_actions = [];
       last_message = `${state.players[roller_index].name} rolled Chowka/Ashta 3 times — turn forfeited.`;
+      save_state(state);
       return;
     }
 
@@ -35,6 +37,7 @@ function make_game_store() {
       last_message = "No valid moves — turn passed.";
       state = skip_empty_roll(state);
     }
+    save_state(state);
   }
 
   function choose(action: Action) {
@@ -53,6 +56,7 @@ function make_game_store() {
     } else {
       last_message = "";
     }
+    save_state(state);
   }
 
   function restart() {
@@ -60,6 +64,7 @@ function make_game_store() {
     valid_actions = [];
     no_moves_last_roll = false;
     last_message = "";
+    clear_state();
   }
 
   return {

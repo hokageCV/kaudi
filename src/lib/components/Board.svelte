@@ -5,30 +5,50 @@
   import { path_for_player } from "../game/path";
   import { game_store } from "../stores/game";
 
-  interface CellGroup {
+  interface PlacedPiece {
+    piece_id: string;
     player_index: number;
-    piece_ids: string[];
     color: string;
+    row: number;
+    col: number;
+    offset_index: number; // position within its cell's stack, for visual offset
+    stack_size: number;
   }
 
-  function groups_at(row: number, col: number): CellGroup[] {
-    const by_player = new Map<number, string[]>();
+  const placed_pieces = $derived.by(() => {
+    const by_cell = new Map<string, string[]>(); // "row-col" -> piece_ids, for offset/stack size
+
     for (const player of game_store.state.players) {
       for (const piece of player.pieces) {
         if (piece.progress < 0) continue;
         const coord = path_for_player(piece.player_index)[piece.progress];
-        if (coord.row !== row || coord.col !== col) continue;
-        const list = by_player.get(piece.player_index) ?? [];
+        const key = `${coord.row}-${coord.col}`;
+        const list = by_cell.get(key) ?? [];
         list.push(piece.id);
-        by_player.set(piece.player_index, list);
+        by_cell.set(key, list);
       }
     }
-    return Array.from(by_player.entries()).map(([player_index, piece_ids]) => ({
-      player_index,
-      piece_ids,
-      color: game_store.state.players[player_index].color,
-    }));
-  }
+
+    const result: PlacedPiece[] = [];
+    for (const player of game_store.state.players) {
+      for (const piece of player.pieces) {
+        if (piece.progress < 0) continue;
+        const coord = path_for_player(piece.player_index)[piece.progress];
+        const key = `${coord.row}-${coord.col}`;
+        const cell_pieces = by_cell.get(key) ?? [piece.id];
+        result.push({
+          piece_id: piece.id,
+          player_index: piece.player_index,
+          color: player.color,
+          row: coord.row,
+          col: coord.col,
+          offset_index: cell_pieces.indexOf(piece.id),
+          stack_size: cell_pieces.length,
+        });
+      }
+    }
+    return result;
+  });
 
   function can_act(piece_id: string): boolean {
     return game_store.valid_actions.some(
@@ -42,35 +62,47 @@
     );
     if (action) game_store.choose(action);
   }
+
+  // Small diagonal spread so stacked pieces on the same cell are distinguishable.
+  function offset_style(offset_index: number, stack_size: number): string {
+    if (stack_size <= 1) return "";
+    const step = 12; // percent of cell, small nudge per extra piece
+    const shift = (offset_index - (stack_size - 1) / 2) * step;
+    return `transform: translate(${shift}%, ${shift}%);`;
+  }
 </script>
 
-<div
-  class="grid grid-cols-5 gap-1 w-full max-w-md mx-auto p-2 bg-background rounded-lg"
->
-  {#each BOARD_GRID as row_cells, row (row)}
-    {#each row_cells as kind, col (col)}
-      <Cell {kind}>
-        <div class="flex flex-wrap items-center justify-center gap-0.5 w-full h-full">
-          {#each groups_at(row, col) as group (group.player_index)}
-            <div class="relative">
-              <Piece
-                color={group.color}
-                stacked={group.piece_ids.length > 1}
-                highlighted={group.piece_ids.some(can_act)}
-                onclick={() =>
-                  handle_click(group.piece_ids.find(can_act) ?? group.piece_ids[0])}
-              />
-              {#if group.piece_ids.length > 1}
-                <span
-                  class="absolute -top-1 -right-1 text-[10px] leading-none bg-text text-background rounded-full w-3.5 h-3.5 flex items-center justify-center"
-                >
-                  {group.piece_ids.length}
-                </span>
-              {/if}
-            </div>
-          {/each}
+<div class="w-full max-w-md mx-auto p-2 bg-background rounded-lg">
+  <div class="relative w-full aspect-square">
+    <div class="absolute inset-0 grid grid-cols-5 grid-rows-5">
+      {#each BOARD_GRID as row_cells, row (row)}
+        {#each row_cells as kind, col (col)}
+          <Cell {kind} />
+        {/each}
+      {/each}
+    </div>
+
+    <div class="absolute inset-0">
+      {#each placed_pieces as p (p.piece_id)}
+        <div
+          class="absolute flex items-center justify-center p-0.5 transition-[left,top] duration-300 ease-in-out"
+          style:left="{p.col * 20}%"
+          style:top="{p.row * 20}%"
+          style:width="20%"
+          style:height="20%"
+        >
+          <div
+            class="w-full h-full flex items-center justify-center"
+            style={offset_style(p.offset_index, p.stack_size)}
+          >
+            <Piece
+              color={p.color}
+              highlighted={can_act(p.piece_id)}
+              onclick={() => handle_click(p.piece_id)}
+            />
+          </div>
         </div>
-      </Cell>
-    {/each}
-  {/each}
+      {/each}
+    </div>
+  </div>
 </div>

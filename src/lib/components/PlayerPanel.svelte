@@ -47,7 +47,7 @@
 
   <div class="flex gap-1 ml-2">
     {#each waiting_pieces as piece (piece.id)}
-      <div class="w-4 h-4">
+      <div class="w-7 h-7">
         <Piece
           color={player.color}
           highlighted={enterable_piece_id() === piece.id}

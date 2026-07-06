@@ -3,10 +3,11 @@
   import PlayerPanel from "./lib/components/PlayerPanel.svelte";
   import TurnBanner from "./lib/components/TurnBanner.svelte";
   import Shells from "./lib/components/Shells.svelte";
+  import WinDialog from "./lib/components/WinDialog.svelte";
 </script>
 
-<main class="min-h-screen flex flex-col items-center gap-4 p-4 bg-background">
-  <h1 class="text-xl font-semibold text-text">Kaudi</h1>
+<main class="min-h-screen flex flex-col items-center gap-3 p-3 sm:gap-4 sm:p-4 bg-background">
+  <h1 class="text-lg sm:text-xl font-semibold text-text">Kaudi</h1>
 
   <TurnBanner />
 
@@ -19,4 +20,6 @@
   <Board />
 
   <Shells />
+
+  <WinDialog />
 </main>
