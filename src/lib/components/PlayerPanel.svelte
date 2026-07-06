@@ -1,19 +1,36 @@
 <script lang="ts">
+  import Piece from "./Piece.svelte";
+  import { game_store } from "../stores/game";
+
   interface Props {
-    name: string;
-    color: string;
-    pieces_home: number; // pieces not yet entered
-    pieces_finished: number;
-    is_active?: boolean;
+    player_index: number;
   }
 
-  let {
-    name,
-    color,
-    pieces_home,
-    pieces_finished,
-    is_active = false,
-  }: Props = $props();
+  let { player_index }: Props = $props();
+
+  const player = $derived(game_store.state.players[player_index]);
+  const is_active = $derived(game_store.state.current_player === player_index);
+  const waiting_pieces = $derived(
+    player.pieces.filter((p) => p.progress === -1),
+  );
+  const finished_count = $derived(
+    player.pieces.filter((p) => p.progress === 17).length,
+  );
+
+  function enterable_piece_id(): string | null {
+    const action = game_store.valid_actions.find(
+      (a) => a.kind === "enter" && waiting_pieces.some((p) => p.id === a.piece_id),
+    );
+    return action ? action.piece_id : null;
+  }
+
+  function handle_enter_click() {
+    const piece_id = enterable_piece_id();
+    const action = game_store.valid_actions.find(
+      (a) => a.kind === "enter" && a.piece_id === piece_id,
+    );
+    if (action) game_store.choose(action);
+  }
 </script>
 
 <div
@@ -23,11 +40,22 @@
 >
   <span
     class="w-3 h-3 rounded-full shrink-0"
-    style:background-color={color}
+    style:background-color={player.color}
     aria-hidden="true"
   ></span>
-  <span class="text-sm font-medium">{name}</span>
-  <span class="text-xs text-text/60 ml-auto">
-    {pieces_home} waiting · {pieces_finished}/4 home
-  </span>
+  <span class="text-sm font-medium">{player.name}</span>
+
+  <div class="flex gap-1 ml-2">
+    {#each waiting_pieces as piece (piece.id)}
+      <div class="w-4 h-4">
+        <Piece
+          color={player.color}
+          highlighted={enterable_piece_id() === piece.id}
+          onclick={handle_enter_click}
+        />
+      </div>
+    {/each}
+  </div>
+
+  <span class="text-xs text-text/60 ml-auto">{finished_count}/4 home</span>
 </div>

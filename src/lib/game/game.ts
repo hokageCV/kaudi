@@ -1,0 +1,84 @@
+import type { GameState, Player } from "./types";
+import { PIECES_PER_PLAYER } from "./constants";
+import { PLAYER_COLORS, PLAYER_NAMES } from "./constants";
+import { roll_shells, grants_extra_turn } from "./shells";
+import { compute_valid_actions, apply_action, type Action } from "./rules";
+
+const STREAK_FORFEIT_LIMIT = 3;
+
+export function create_initial_state(player_count = 4): GameState {
+  const players: Player[] = Array.from({ length: player_count }, (_, index) => ({
+    index,
+    name: PLAYER_NAMES[index],
+    color: PLAYER_COLORS[index],
+    has_captured: false,
+    pieces: Array.from({ length: PIECES_PER_PLAYER }, (_, piece_i) => ({
+      id: `p${index}-${piece_i}`,
+      player_index: index,
+      progress: -1,
+    })),
+  }));
+
+  return {
+    current_player: 0,
+    shell_value: null,
+    extra_turn_queue: 0,
+    streak_count: 0,
+    winner: null,
+    players,
+  };
+}
+
+/** Moves to the next roll: either the same player's queued extra turn, or the next player. */
+function advance_or_continue(state: GameState): GameState {
+  const next = structuredClone(state);
+  if (next.extra_turn_queue > 0) {
+    next.extra_turn_queue -= 1;
+    next.shell_value = null;
+    return next;
+  }
+  next.current_player = (next.current_player + 1) % next.players.length;
+  next.shell_value = null;
+  next.streak_count = 0;
+  return next;
+}
+
+/**
+ * Rolls the shells for the current player. Handles the three-in-a-row
+ * Chowka/Ashta forfeit (rules.md): if triggered, the turn is forfeited and
+ * passed on immediately, with shell_value left null.
+ */
+export function roll_for_current_player(state: GameState): GameState {
+  if (state.winner !== null) return state;
+
+  const next = structuredClone(state);
+  const { value } = roll_shells();
+  next.shell_value = value;
+  next.streak_count = grants_extra_turn(value) ? next.streak_count + 1 : 0;
+
+  if (next.streak_count >= STREAK_FORFEIT_LIMIT) {
+    next.extra_turn_queue = 0;
+    next.streak_count = 0;
+    next.shell_value = null;
+    next.current_player = (next.current_player + 1) % next.players.length;
+    return next;
+  }
+
+  return next;
+}
+
+export function get_valid_actions(state: GameState): Action[] {
+  return compute_valid_actions(state);
+}
+
+/** Applies the chosen action and progresses the turn (extra turn or next player). */
+export function play_action(state: GameState, action: Action): GameState {
+  const after_action = apply_action(state, action);
+  if (after_action.winner !== null) return after_action;
+  return advance_or_continue(after_action);
+}
+
+/** Call when get_valid_actions returns [] after a roll — no move possible this roll. */
+export function skip_empty_roll(state: GameState): GameState {
+  return advance_or_continue(state);
+}

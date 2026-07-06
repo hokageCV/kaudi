@@ -16,12 +16,14 @@ export interface Player {
   name: string;
   color: string;
   pieces: Piece[]; // always 4
+  has_captured: boolean; // gates entry to the inner path, see rules.md
 }
 
 export interface GameState {
   current_player: number;
   shell_value: number | null;
   extra_turn_queue: number;
+  streak_count: number; // consecutive Chowka/Ashta rolls this turn, caps at 3
   winner: number | null;
   players: Player[];
 }
