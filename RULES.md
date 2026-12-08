@@ -7,8 +7,10 @@ Chowka Bara variants may use different entry, capture, and finish rules.
 - Four cowrie shells are tossed. The number facing up is the move value
   (1–4); if none face up, the value is 8. A 4 is **Chowka** and an 8 is
   **Ashta**.
-- A piece enters its marked safe square only on a 4 or 8. Entering uses the
-  roll; it does not also advance the piece.
+- Pieces start on their marked home squares. A piece enters the path from its
+  square only on a 4 or 8. Entering uses the roll; it does not also advance
+  the piece. A waiting piece on its home square does not block or capture
+  an active piece.
 - Entered pieces travel counterclockwise around the outer ring. If a player
   has not captured an opponent yet, their pieces keep circling instead of
   turning toward the center.
