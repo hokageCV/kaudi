@@ -79,6 +79,7 @@
     <div class="absolute inset-0">
       {#each placed_pieces as p (p.piece_id)}
         {@const columns = Math.ceil(Math.sqrt(p.stack_size))}
+        {@const rows = Math.ceil(p.stack_size / columns)}
         {@const paired = !!pair_for_piece(game_store.state, p.piece_id)}
         <div
           class="absolute pointer-events-none transition-[left,top] duration-300 ease-in-out"
@@ -88,11 +89,11 @@
           style:height="20%"
         >
           <div
-            class="absolute pointer-events-auto p-0.5"
-            style:left="{(p.offset_index % columns) * (100 / columns)}%"
-            style:top="{Math.floor(p.offset_index / columns) * (100 / columns)}%"
-            style:width="{100 / columns}%"
-            style:height="{100 / columns}%"
+            class="absolute pointer-events-auto -translate-x-1/2 -translate-y-1/2"
+            style:left="{(p.offset_index % columns + 0.5) * (100 / columns)}%"
+            style:top="{(Math.floor(p.offset_index / columns) + 0.5) * (100 / rows)}%"
+            style:width="42%"
+            style:height="42%"
           >
             <Piece
               color={p.color}

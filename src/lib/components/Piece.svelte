@@ -20,8 +20,8 @@
   aria-label={label}
 >
   <span
-    class="block w-3/5 h-3/5 rounded-full border-2 shadow-sm transition-transform {highlighted
-      ? 'border-text scale-110 ring-2 ring-text/40'
+    class="block w-full h-full rounded-full border-2 shadow-sm {highlighted
+      ? 'border-text ring-2 ring-text/40'
       : 'border-text/20'}"
     class:ring-2={paired}
     class:ring-text={paired}
