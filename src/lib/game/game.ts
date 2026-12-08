@@ -1,6 +1,6 @@
 import type { GameState, Player } from "./types";
 import { coord_for_piece, is_house_coord } from "./movement";
-import { PIECES_PER_PLAYER } from "./constants";
+import { PATH_VERSION, PIECES_PER_PLAYER } from "./constants";
 import { PLAYER_COLORS, PLAYER_NAMES } from "./constants";
 import { roll_shells, grants_extra_turn } from "./shells";
 import { compute_valid_actions, apply_action, type Action } from "./rules";
@@ -21,6 +21,7 @@ export function create_initial_state(player_count = 4): GameState {
   }));
 
   return {
+    path_version: PATH_VERSION,
     current_player: 0,
     shell_value: null,
     extra_turn_queue: 0,

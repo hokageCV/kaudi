@@ -1,5 +1,5 @@
 import type { GameState } from "./types";
-import { HOME_INDEX, PIECES_PER_PLAYER } from "./constants";
+import { HOME_INDEX, PATH_VERSION, PIECES_PER_PLAYER } from "./constants";
 import { coord_for_piece, is_house_coord } from "./movement";
 
 const STORAGE_KEY = "kaudi-save";
@@ -10,6 +10,7 @@ function is_record(value: unknown): value is Record<string, unknown> {
 
 function is_saved_state(value: unknown): value is GameState {
   if (!is_record(value) || !Array.isArray(value.players) || value.players.length !== 4) return false;
+  if (value.path_version !== undefined && value.path_version !== PATH_VERSION) return false;
   if (!Number.isInteger(value.current_player) || (value.current_player as number) < 0 ||
       (value.current_player as number) >= value.players.length) return false;
   if (value.shell_value !== null && ![1, 2, 3, 4, 8].includes(value.shell_value as number)) return false;
@@ -33,7 +34,7 @@ function is_saved_state(value: unknown): value is GameState {
       piece.player_index === index &&
       Number.isInteger(piece.progress) &&
       (piece.progress as number) >= -1 &&
-      (piece.progress as number) <= HOME_INDEX,
+      (piece.progress as number) <= (value.path_version === undefined ? 17 : HOME_INDEX),
     ),
   );
   if (!players_valid) return false;
@@ -50,12 +51,24 @@ function is_saved_state(value: unknown): value is GameState {
     const first = pieces.find((piece) => piece.id === pair[0]);
     const second = pieces.find((piece) => piece.id === pair[1]);
     if (!first || !second || first.player_index !== second.player_index ||
-        first.progress < 0 || first.progress === HOME_INDEX ||
+        first.progress < 0 ||
+        first.progress === (value.path_version === undefined ? 17 : HOME_INDEX) ||
         first.progress !== second.progress) return false;
     seen.add(pair[0]);
     seen.add(pair[1]);
     return true;
   });
+}
+
+function migrate_path(state: GameState): void {
+  if (state.path_version === PATH_VERSION) return;
+  for (const player of state.players) {
+    for (const piece of player.pieces) {
+      if (piece.progress === 16) piece.progress = HOME_INDEX - 1;
+      else if (piece.progress === 17) piece.progress = HOME_INDEX;
+    }
+  }
+  state.path_version = PATH_VERSION;
 }
 
 function restore_legacy_pairs(state: GameState): void {
@@ -90,6 +103,7 @@ export function load_state(): GameState | null {
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!is_saved_state(parsed)) return null;
+    migrate_path(parsed);
     restore_legacy_pairs(parsed);
     return parsed;
   } catch {

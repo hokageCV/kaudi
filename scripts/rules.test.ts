@@ -10,6 +10,8 @@ import {
 } from "../src/lib/game/game";
 import { advance_progress } from "../src/lib/game/movement";
 import { roll_shells } from "../src/lib/game/shells";
+import { path_for_player } from "../src/lib/game/path";
+import { HOME_INDEX } from "../src/lib/game/constants";
 
 test("four and eight allow entry and grant another roll", () => {
   for (const value of [4, 8]) {
@@ -159,16 +161,16 @@ test("a pair can capture a single and both partners finish together", () => {
 
   const finish = create_initial_state();
   finish.players[0].has_captured = true;
-  finish.players[0].pieces[0].progress = 16;
-  finish.players[0].pieces[1].progress = 16;
+  finish.players[0].pieces[0].progress = HOME_INDEX - 1;
+  finish.players[0].pieces[1].progress = HOME_INDEX - 1;
   finish.pairs.push(["p0-0", "p0-1"]);
   finish.shell_value = 2;
   const home = play_action(finish, {
-    kind: "move_pair", piece_id: "p0-0", target_progress: 17,
+    kind: "move_pair", piece_id: "p0-0", target_progress: HOME_INDEX,
   });
   assert.equal(home.reached_home, true);
-  assert.equal(home.state.players[0].pieces[0].progress, 17);
-  assert.equal(home.state.players[0].pieces[1].progress, 17);
+  assert.equal(home.state.players[0].pieces[0].progress, HOME_INDEX);
+  assert.equal(home.state.players[0].pieces[1].progress, HOME_INDEX);
   assert.deepEqual(home.state.pairs, []);
 });
 
@@ -193,20 +195,48 @@ test("a pair can split for free at any house, but not elsewhere or after rolling
   assert.equal(can_split_pair(state, "p0-0"), false);
 });
 
-test("home stretch requires a capture and an exact finish", () => {
+test("each player circles the inner box and enters the center from their own side", () => {
+  const final_approaches = [
+    { row: 1, col: 2 }, // top
+    { row: 2, col: 1 }, // left
+    { row: 3, col: 2 }, // bottom
+    { row: 2, col: 3 }, // right
+  ];
+  for (let i = 0; i < 4; i++) {
+    const path = path_for_player(i);
+    assert.equal(path.length, HOME_INDEX + 1);
+    assert.equal(new Set(path.slice(0, 16).map((p) => `${p.row},${p.col}`)).size, 16);
+    assert.equal(new Set(path.slice(16, 24).map((p) => `${p.row},${p.col}`)).size, 8);
+    assert.deepEqual(path[23], final_approaches[i]);
+    assert.deepEqual(path[HOME_INDEX], { row: 2, col: 2 });
+    for (let j = 1; j < path.length; j++) {
+      assert.equal(Math.abs(path[j].row - path[j - 1].row) +
+        Math.abs(path[j].col - path[j - 1].col), 1);
+    }
+  }
+  assert.deepEqual(path_for_player(0).slice(16, 24), [
+    { row: 1, col: 3 }, { row: 2, col: 3 },
+    { row: 3, col: 3 }, { row: 3, col: 2 },
+    { row: 3, col: 1 }, { row: 2, col: 1 },
+    { row: 1, col: 1 }, { row: 1, col: 2 },
+  ]);
+});
+
+test("the inner lap requires a capture and the center requires an exact roll", () => {
   const state = create_initial_state();
   const piece = state.players[0].pieces[0];
   piece.progress = 15;
   assert.equal(advance_progress(piece, 2, false), 1); // circle again
   assert.equal(advance_progress(piece, 2, true), 17);
-  piece.progress = 16;
+  assert.equal(advance_progress(piece, 1, true), 16); // turn inward
+  piece.progress = HOME_INDEX - 1;
   assert.equal(advance_progress(piece, 2, true), null);
 
   state.players[0].has_captured = true;
   state.shell_value = 1;
-  for (const p of state.players[0].pieces) p.progress = 17;
-  piece.progress = 16;
-  const result = play_action(state, { kind: "move", piece_id: "p0-0", target_progress: 17 });
+  for (const p of state.players[0].pieces) p.progress = HOME_INDEX;
+  piece.progress = HOME_INDEX - 1;
+  const result = play_action(state, { kind: "move", piece_id: "p0-0", target_progress: HOME_INDEX });
   assert.equal(result.reached_home, true);
   assert.equal(result.state.winner, 0);
 });

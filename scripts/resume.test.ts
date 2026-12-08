@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { create_initial_state, resume_game } from "../src/lib/game/game";
 import { load_state, save_state } from "../src/lib/game/storage";
+import { HOME_INDEX, PATH_VERSION } from "../src/lib/game/constants";
 
 const values = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
@@ -69,4 +70,19 @@ test("impossible saved pairs are rejected", () => {
   state.pairs = [["p0-0", "p0-1"]];
   save_state(state);
   assert.equal(load_state(), null);
+});
+
+test("old saves keep finished pieces and their old inner-square position", () => {
+  values.clear();
+  const old_save = JSON.parse(JSON.stringify(create_initial_state()));
+  delete old_save.path_version;
+  old_save.players[0].pieces[0].progress = 16;
+  old_save.players[0].pieces[1].progress = 17;
+  values.set("kaudi-save", JSON.stringify(old_save));
+
+  const restored = load_state();
+  assert.ok(restored);
+  assert.equal(restored.path_version, PATH_VERSION);
+  assert.equal(restored.players[0].pieces[0].progress, HOME_INDEX - 1);
+  assert.equal(restored.players[0].pieces[1].progress, HOME_INDEX);
 });

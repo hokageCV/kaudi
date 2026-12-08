@@ -8,7 +8,7 @@ export interface GridCoord {
 export interface Piece {
   id: string;
   player_index: number;
-  progress: number; // -1 = not entered, 0..16 = on path, 17 = home
+  progress: number; // -1 = waiting, 0..15 = outer, 16..23 = inner, 24 = center
 }
 
 export interface Player {
@@ -20,6 +20,7 @@ export interface Player {
 }
 
 export interface GameState {
+  path_version: number;
   current_player: number;
   shell_value: number | null;
   extra_turn_queue: number;

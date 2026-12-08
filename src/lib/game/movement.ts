@@ -1,7 +1,7 @@
 import type { GameState, GridCoord, Piece } from "./types";
 import { path_for_player } from "./path";
 import { cell_kind } from "./board";
-import { HOME_INDEX } from "./constants";
+import { HOME_INDEX, OUTER_PATH_LENGTH } from "./constants";
 
 /** Board coordinate for a piece, or null if it hasn't entered yet. */
 export function coord_for_piece(piece: Piece): GridCoord | null {
@@ -38,10 +38,10 @@ export function pieces_at_coord(state: GameState, coord: GridCoord): Piece[] {
  * is illegal. Piece must already be entered (progress >= 0) — entering is a
  * separate action, see rules.ts.
  *
- * Gating: a player can't turn into the home stretch (progress 16-17) until
+ * Gating: a player can't turn into the inner ring (progress 16-23) until
   * they've captured at least one opponent piece (RULES.md). Until then, a
- * piece that would overshoot into the home stretch keeps circling the outer
- * loop instead (wraps modulo 16).
+ * piece that would turn into the inner ring keeps circling the outer loop
+ * instead (wraps modulo 16).
  */
 export function advance_progress(
   piece: Piece,
@@ -51,9 +51,11 @@ export function advance_progress(
   if (piece.progress < 0) return null;
   const raw_target = piece.progress + steps;
 
-  if (raw_target <= 15) return raw_target; // still on outer loop, always fine
+  if (raw_target < OUTER_PATH_LENGTH) return raw_target;
 
-  if (!has_captured) return raw_target % 16; // not allowed home yet, keep circling
+  if (piece.progress < OUTER_PATH_LENGTH && !has_captured) {
+    return raw_target % OUTER_PATH_LENGTH; // keep circling the outer ring
+  }
 
   if (raw_target > HOME_INDEX) return null; // overshoot, exact roll required
   return raw_target;

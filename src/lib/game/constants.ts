@@ -1,7 +1,9 @@
 export const BOARD_SIZE = 5;
 export const PIECES_PER_PLAYER = 4;
 export const OUTER_PATH_LENGTH = 16;
-export const HOME_INDEX = 17; // last index in a player's path array (center)
+export const INNER_PATH_LENGTH = 8;
+export const HOME_INDEX = OUTER_PATH_LENGTH + INNER_PATH_LENGTH; // center
+export const PATH_VERSION = 2;
 
 export const PLAYER_COLORS = [
   "#ca6b3a", // primary (top player)

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { game_store } from "../stores/game.svelte";
+  import { HOME_INDEX } from "../game/constants";
 
   interface Props {
     player_index: number;
@@ -13,7 +14,7 @@
     player.pieces.filter((p) => p.progress === -1),
   );
   const finished_count = $derived(
-    player.pieces.filter((p) => p.progress === 17).length,
+    player.pieces.filter((p) => p.progress === HOME_INDEX).length,
   );
 
 </script>

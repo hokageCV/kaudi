@@ -14,9 +14,12 @@ Chowka Bara variants may use different entry, capture, and finish rules.
 - Entered pieces travel counterclockwise around the outer ring. If a player
   has not captured an opponent yet, their pieces keep circling instead of
   turning toward the center.
-- After that player's first capture, a piece can take its inner home stretch.
-  Reaching the center requires the exact move value; overshooting is not
-  allowed. The first player to bring all four pieces home wins.
+- After that player's first capture and a complete outer circuit, their
+  pieces can turn into the eight-square inner ring. They circle it in the
+  opposite direction, ending at the square on their own house's side of
+  the center. Only then can they enter the center. Reaching the center
+  requires the exact move value; overshooting is not allowed. The first
+  player to bring all four pieces home wins.
 - A landing on a marked house or the center cannot capture. A lone opponent
   on another square is sent back to its starting area. Passing over an
   occupied square is allowed.
