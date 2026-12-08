@@ -3,6 +3,8 @@
 A 2–4 player, local pass-and-play cowrie-shell board game. No accounts, server,
 or network connection are needed after the site loads.
 
+![Kaudi welcome page](screenshots/hero.png)
+
 ## Play
 
 Open the welcome page, set up two to four names and distinct piece colors, or
