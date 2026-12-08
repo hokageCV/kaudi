@@ -42,4 +42,6 @@ Chowka Bara variants may use different starting, capture, and finish rules.
   used and no tosses remain. Three consecutive Chowka/Ashta tosses forfeit
   the turn and discard all pending rolls. Rolls with no legal move are passed.
 
-The game saves locally in the browser. Restart clears the current game.
+The game saves locally in the browser. The welcome page can continue a saved
+game or set up a new four-player game with custom names and distinct colors.
+Restart clears the current game and returns to the welcome page.

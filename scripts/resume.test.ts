@@ -63,6 +63,17 @@ test("a saved toss keeps the actual cowrie faces", () => {
   assert.deepEqual(load_state()?.shell_faces, [false, true, false, true]);
 });
 
+test("custom player names and colors survive a saved game", () => {
+  values.clear();
+  const state = create_initial_state();
+  state.players[0].name = "Ada";
+  state.players[0].color = "#4f9b72";
+  save_state(state);
+  const restored = load_state();
+  assert.equal(restored?.players[0].name, "Ada");
+  assert.equal(restored?.players[0].color, "#4f9b72");
+});
+
 test("saved cowrie faces must agree with the score", () => {
   values.clear();
   const state = create_initial_state();

@@ -5,7 +5,8 @@ or network connection are needed after the site loads.
 
 ## Play
 
-Pass the device to the player whose house is highlighted. Roll the shells,
+Open the welcome page, set up four names and distinct piece colors, or
+continue a saved game. Pass the device to the player whose house is highlighted. Roll the shells,
 then select one of the highlighted pieces on the board. Pieces start on their
 home squares and can move immediately on any roll. A 4 or 8 lets you roll
 again before moving; choose pending rolls in any order. Two pieces meeting outside
@@ -15,7 +16,8 @@ the path to the center. The first player to bring all four pieces home wins.
 See [RULES.md](RULES.md) for this game's complete variant rules.
 
 Progress is saved in this browser's local storage after each action. Reload
-to continue, or choose **Restart game** to clear the save. Private browsing
+to return to the welcome page and continue, or choose **Restart game** to
+clear the save and set up a new game. Private browsing
 and browser storage restrictions may prevent saving.
 
 ## Run locally

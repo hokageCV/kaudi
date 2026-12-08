@@ -8,13 +8,16 @@ import {
   select_roll,
 } from "../game/game";
 import { save_state, load_state, clear_state } from "../game/storage";
+import { COLOR_CHOICES } from "../game/constants";
 import type { Action } from "../game/rules";
 import type { GameState } from "../game/types";
 
 function make_game_store() {
-  const resumed = resume_game(load_state() ?? create_initial_state());
+  const saved = load_state();
+  const resumed = resume_game(saved ?? create_initial_state());
   let state = $state<GameState>(resumed.state);
   let valid_actions = $state<Action[]>(resumed.actions);
+  let has_saved_game = $state(saved !== null);
   let no_moves_last_roll = $state(false);
   let last_message = $state("");
 
@@ -44,6 +47,7 @@ function make_game_store() {
       last_message = "No move for this roll — roll again or use another pending roll.";
     }
     save_state(state);
+    has_saved_game = true;
   }
 
   function choose(action: Action) {
@@ -66,6 +70,7 @@ function make_game_store() {
       last_message = "";
     }
     save_state(state);
+    has_saved_game = true;
   }
 
   function use_roll(index: number) {
@@ -73,6 +78,28 @@ function make_game_store() {
     state = settled.state;
     valid_actions = settled.actions;
     last_message = "";
+    save_state(state);
+    has_saved_game = true;
+  }
+
+  function start_game(players: { name: string; color: string }[]) {
+    if (players.length !== 4 ||
+        players.some((player) => !player.name.trim() || player.name.trim().length > 20 ||
+          !COLOR_CHOICES.includes(player.color as typeof COLOR_CHOICES[number])) ||
+        new Set(players.map((player) => player.name.trim().toLocaleLowerCase())).size !== 4 ||
+        new Set(players.map((player) => player.color)).size !== 4) {
+      throw new Error("four players with distinct names and colors are required");
+    }
+    const next = create_initial_state();
+    for (let index = 0; index < players.length; index++) {
+      next.players[index].name = players[index].name.trim();
+      next.players[index].color = players[index].color;
+    }
+    state = next;
+    valid_actions = [];
+    no_moves_last_roll = false;
+    last_message = "";
+    has_saved_game = true;
     save_state(state);
   }
 
@@ -82,11 +109,15 @@ function make_game_store() {
     no_moves_last_roll = false;
     last_message = "";
     clear_state();
+    has_saved_game = false;
   }
 
   return {
     get state() {
       return state;
+    },
+    get has_saved_game() {
+      return has_saved_game;
     },
     get valid_actions() {
       return valid_actions;
@@ -101,6 +132,7 @@ function make_game_store() {
     use_roll,
     choose,
     restart,
+    start_game,
   };
 }
 

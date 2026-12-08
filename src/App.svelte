@@ -1,15 +1,38 @@
 <script lang="ts">
+  import Welcome from "./lib/components/Welcome.svelte";
+  import GameSetup from "./lib/components/GameSetup.svelte";
   import Board from "./lib/components/Board.svelte";
   import Shells from "./lib/components/Shells.svelte";
   import WinDialog from "./lib/components/WinDialog.svelte";
+  import { game_store } from "./lib/stores/game.svelte";
+
+  let page = $state<"welcome" | "setup" | "game">("welcome");
+
+  function start_game(players: { name: string; color: string }[]) {
+    game_store.start_game(players);
+    page = "game";
+  }
 </script>
 
-<main class="min-h-screen flex flex-col items-center gap-3 p-3 sm:gap-4 sm:p-4 bg-background">
+{#if page === "welcome"}
+  <Welcome
+    has_saved_game={game_store.has_saved_game}
+    onnew={() => page = "setup"}
+    oncontinue={() => page = "game"}
+  />
+{:else if page === "setup"}
+  <GameSetup
+    replacing={game_store.has_saved_game}
+    onback={() => page = "welcome"}
+    onstart={start_game}
+  />
+{:else}
+  <main class="min-h-screen flex flex-col items-center gap-3 p-3 sm:gap-4 sm:p-4 bg-background">
   <h1 class="text-lg sm:text-xl font-semibold text-text">Kaudi</h1>
 
   <Board />
 
-  <Shells />
+  <Shells onrestart={() => page = "welcome"} />
 
   <details class="w-full max-w-md text-sm text-text/75 border-t border-text/10 pt-3">
     <summary class="cursor-pointer font-medium">How to play</summary>
@@ -22,5 +45,6 @@
     </div>
   </details>
 
-  <WinDialog />
-</main>
+    <WinDialog onrestart={() => page = "welcome"} />
+  </main>
+{/if}

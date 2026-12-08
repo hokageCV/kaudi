@@ -13,4 +13,12 @@ export const PLAYER_COLORS = [
   "#b083d8", // fourth player, not in core theme, kept muted
 ] as const;
 
+export const COLOR_CHOICES = [
+  ...PLAYER_COLORS,
+  "#c8575e", // red
+  "#d69b32", // gold
+  "#4f9b72", // green
+  "#da7c9f", // pink
+] as const;
+
 export const PLAYER_NAMES = ["Top", "Left", "Bottom", "Right"] as const;

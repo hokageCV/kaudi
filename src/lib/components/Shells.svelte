@@ -4,6 +4,11 @@
   import { can_roll } from "../game/game";
   import { game_store } from "../stores/game.svelte";
 
+  interface Props {
+    onrestart: () => void;
+  }
+
+  let { onrestart }: Props = $props();
   const game_state = $derived(game_store.state);
   const roll_available = $derived(can_roll(game_state));
   let is_rolling = $state(false);
@@ -30,6 +35,7 @@
     roll_timeout = undefined;
     is_rolling = false;
     game_store.restart();
+    onrestart();
   }
 
   onDestroy(() => clearTimeout(roll_timeout));

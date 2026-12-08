@@ -1,6 +1,11 @@
 <script lang="ts">
   import { game_store } from "../stores/game.svelte";
 
+  interface Props {
+    onrestart: () => void;
+  }
+
+  let { onrestart }: Props = $props();
   const state = $derived(game_store.state);
   const winner = $derived(state.winner !== null ? state.players[state.winner] : null);
 </script>
@@ -22,7 +27,10 @@
       <button
         type="button"
         class="text-sm px-4 py-2 rounded-md bg-primary text-background min-h-11"
-        onclick={game_store.restart}
+        onclick={() => {
+          game_store.restart();
+          onrestart();
+        }}
       >
         Play again
       </button>
