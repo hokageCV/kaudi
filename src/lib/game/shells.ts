@@ -22,7 +22,3 @@ export function roll_shells(): { up_count: number; value: number } {
 export function grants_extra_turn(value: number): boolean {
   return value === 4 || value === 8;
 }
-
-export function can_enter_with(value: number): boolean {
-  return value === 4 || value === 8;
-}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { create_initial_state, resume_game } from "../src/lib/game/game";
 import { load_state, save_state } from "../src/lib/game/storage";
-import { HOME_INDEX, PATH_VERSION } from "../src/lib/game/constants";
+import { HOME_INDEX, PATH_VERSION, STATE_VERSION } from "../src/lib/game/constants";
 
 const values = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
@@ -17,7 +17,7 @@ Object.defineProperty(globalThis, "localStorage", {
 test("a saved roll restores its available moves", () => {
   values.clear();
   const state = create_initial_state();
-  state.shell_value = 4;
+  state.shell_value = 3;
   save_state(state);
 
   const restored = load_state();
@@ -25,12 +25,15 @@ test("a saved roll restores its available moves", () => {
   const resumed = resume_game(restored);
   assert.equal(resumed.state.current_player, 0);
   assert.equal(resumed.actions.length, 4);
-  assert.ok(resumed.actions.every((action) => action.kind === "enter"));
+  assert.ok(resumed.actions.every((action) =>
+    action.kind === "move" && action.target_progress === 3));
 });
 
 test("a saved roll with no moves passes the turn", () => {
   const state = create_initial_state();
   state.shell_value = 2;
+  state.players[0].has_captured = true;
+  for (const piece of state.players[0].pieces) piece.progress = HOME_INDEX - 1;
   const resumed = resume_game(state);
   assert.equal(resumed.state.current_player, 1);
   assert.equal(resumed.state.shell_value, null);
@@ -85,4 +88,19 @@ test("old saves keep finished pieces and their old inner-square position", () =>
   assert.equal(restored.path_version, PATH_VERSION);
   assert.equal(restored.players[0].pieces[0].progress, HOME_INDEX - 1);
   assert.equal(restored.players[0].pieces[1].progress, HOME_INDEX);
+});
+
+test("old waiting pieces and captured pieces migrate to their starting house", () => {
+  values.clear();
+  const old_save = JSON.parse(JSON.stringify(create_initial_state()));
+  delete old_save.state_version;
+  old_save.players[0].pieces[0].progress = -1;
+  old_save.players[1].pieces[2].progress = -1;
+  values.set("kaudi-save", JSON.stringify(old_save));
+
+  const restored = load_state();
+  assert.ok(restored);
+  assert.equal(restored.state_version, STATE_VERSION);
+  assert.equal(restored.players[0].pieces[0].progress, 0);
+  assert.equal(restored.players[1].pieces[2].progress, 0);
 });

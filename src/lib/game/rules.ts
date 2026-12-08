@@ -6,12 +6,10 @@ import {
   is_house_coord,
   pieces_at_coord,
 } from "./movement";
-import { can_enter_with, grants_extra_turn } from "./shells";
+import { grants_extra_turn } from "./shells";
 import { HOME_INDEX } from "./constants";
 
-export type Action =
-  | { kind: "enter"; piece_id: string }
-  | { kind: "move" | "move_pair"; piece_id: string; target_progress: number };
+export type Action = { kind: "move" | "move_pair"; piece_id: string; target_progress: number };
 
 export function pair_for_piece(state: GameState, piece_id: string): [string, string] | undefined {
   return state.pairs.find((pair) => pair.includes(piece_id));
@@ -53,11 +51,6 @@ export function compute_valid_actions(state: GameState): Action[] {
   for (const piece of player.pieces) {
     if (piece.progress === HOME_INDEX) continue;
 
-    if (piece.progress === -1) {
-      if (can_enter_with(value)) actions.push({ kind: "enter", piece_id: piece.id });
-      continue;
-    }
-
     const pair = pair_for_piece(state, piece.id);
     if (pair && pair[0] !== piece.id) continue; // one action moves both pieces
     if (pair && value % 2 !== 0) continue;
@@ -89,13 +82,13 @@ export function apply_action(state: GameState, action: Action): ActionResult {
   const moving_pair = action.kind === "move_pair"
     ? pair_for_piece(next, piece.id)
     : undefined;
-  const target = action.kind === "enter" ? 0 : action.target_progress;
+  const target = action.target_progress;
   const coord = path_for_player(piece.player_index)[target];
   const captured = captured_on_landing(next, piece, coord, moving_pair);
 
   piece.progress = target;
   if (moving_pair) find_piece(next, moving_pair[1]).progress = target;
-  for (const victim of captured) victim.progress = -1;
+  for (const victim of captured) victim.progress = 0;
   if (captured.length > 0) {
     player.has_captured = true;
     next.pairs = next.pairs.filter((pair) => !captured.some((p) => pair.includes(p.id)));
@@ -110,7 +103,7 @@ export function apply_action(state: GameState, action: Action): ActionResult {
     if (partner) next.pairs.push([partner.id, piece.id]);
   }
 
-  const reached_home = action.kind !== "enter" && target === HOME_INDEX;
+  const reached_home = target === HOME_INDEX;
   if (reached_home && moving_pair) {
     next.pairs = next.pairs.filter((pair) => pair !== moving_pair);
   }
@@ -130,7 +123,7 @@ export function apply_action(state: GameState, action: Action): ActionResult {
 }
 
 export function player_pieces_home_count(state: GameState, player_index: number): number {
-  return state.players[player_index].pieces.filter((p) => p.progress === -1).length;
+  return state.players[player_index].pieces.filter((p) => p.progress === 0).length;
 }
 
 export function player_pieces_finished_count(

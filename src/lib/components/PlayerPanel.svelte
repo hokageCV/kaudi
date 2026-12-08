@@ -10,8 +10,8 @@
 
   const player = $derived(game_store.state.players[player_index]);
   const is_active = $derived(game_store.state.current_player === player_index);
-  const waiting_pieces = $derived(
-    player.pieces.filter((p) => p.progress === -1),
+  const starting_pieces = $derived(
+    player.pieces.filter((p) => p.progress === 0),
   );
   const finished_count = $derived(
     player.pieces.filter((p) => p.progress === HOME_INDEX).length,
@@ -33,5 +33,5 @@
     <span class="text-sm font-medium">{player.name}</span>
   </div>
 
-  <span class="text-xs text-text/60">{waiting_pieces.length} waiting · {finished_count}/4 finished</span>
+  <span class="text-xs text-text/60">{starting_pieces.length} at start · {finished_count}/4 finished</span>
 </div>

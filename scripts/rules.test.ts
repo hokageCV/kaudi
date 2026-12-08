@@ -13,27 +13,29 @@ import { roll_shells } from "../src/lib/game/shells";
 import { path_for_player } from "../src/lib/game/path";
 import { HOME_INDEX } from "../src/lib/game/constants";
 
-test("four and eight allow entry and grant another roll", () => {
-  for (const value of [4, 8]) {
+test("all rolls move pieces directly from their starting house", () => {
+  for (const value of [1, 2, 3, 4, 8]) {
     const state = create_initial_state();
     state.shell_value = value;
     assert.equal(get_valid_actions(state).length, 4);
-    const next = play_action(state, { kind: "enter", piece_id: "p0-0" }).state;
-    assert.equal(next.players[0].pieces[0].progress, 0);
-    assert.equal(next.current_player, 0);
+    const next = play_action(state, {
+      kind: "move", piece_id: "p0-0", target_progress: value,
+    }).state;
+    assert.equal(next.players[0].pieces[0].progress, value);
+    assert.equal(next.current_player, value === 4 || value === 8 ? 0 : 1);
     assert.equal(next.shell_value, null);
   }
 });
 
-test("ordinary rolls cannot enter, and move the turn after an action", () => {
+test("a normal roll moves a piece at the starting house and passes the turn", () => {
   const state = create_initial_state();
   state.shell_value = 2;
-  assert.deepEqual(get_valid_actions(state), []);
-  state.players[0].pieces[0].progress = 0;
-  assert.deepEqual(get_valid_actions(state), [
-    { kind: "move", piece_id: "p0-0", target_progress: 2 },
-  ]);
-  const next = play_action(state, get_valid_actions(state)[0]).state;
+  assert.deepEqual(get_valid_actions(state), state.players[0].pieces.map((piece) => ({
+    kind: "move", piece_id: piece.id, target_progress: 2,
+  })));
+  const next = play_action(state, {
+    kind: "move", piece_id: "p0-0", target_progress: 2,
+  }).state;
   assert.equal(next.current_player, 1);
   assert.equal(next.players[0].pieces[0].progress, 2);
 });
@@ -41,10 +43,11 @@ test("ordinary rolls cannot enter, and move the turn after an action", () => {
 test("safe cells allow opponents to coexist without capture", () => {
   const state = create_initial_state();
   state.shell_value = 4;
-  state.players[1].pieces[0].progress = 12; // top entry safe cell
-  const result = play_action(state, { kind: "enter", piece_id: "p0-0" });
+  const result = play_action(state, {
+    kind: "move", piece_id: "p0-0", target_progress: 4,
+  }); // left player's starting house
   assert.equal(result.captured_player_index, null);
-  assert.equal(result.state.players[1].pieces[0].progress, 12);
+  assert.equal(result.state.players[1].pieces[0].progress, 0);
 });
 
 test("a lone opponent is captured; a single may coexist with an opposing pair", () => {
@@ -56,9 +59,13 @@ test("a lone opponent is captured; a single may coexist with an opposing pair", 
 
   const result = play_action(state, action);
   assert.equal(result.captured_player_index, 1);
-  assert.equal(result.state.players[1].pieces[0].progress, -1);
+  assert.equal(result.state.players[1].pieces[0].progress, 0);
   assert.equal(result.state.players[0].has_captured, true);
   assert.equal(result.state.current_player, 0);
+  result.state.current_player = 1;
+  result.state.shell_value = 3;
+  assert.ok(get_valid_actions(result.state).some((move) =>
+    move.piece_id === "p1-0" && move.target_progress === 3));
 
   state.players[1].pieces[1].progress = 13;
   state.pairs.push(["p1-0", "p1-1"]);
@@ -95,7 +102,7 @@ test("pairs only move on even rolls, advancing half the value", () => {
   state.players[0].pieces[1].progress = 1;
   state.pairs.push(["p0-0", "p0-1"]);
   state.shell_value = 3;
-  assert.deepEqual(get_valid_actions(state), []);
+  assert.deepEqual(get_valid_actions(state).filter((action) => action.kind === "move_pair"), []);
 
   for (const [value, target] of [[2, 2], [4, 3], [8, 5]]) {
     state.shell_value = value;
@@ -137,8 +144,8 @@ test("a pair captures another pair, returning both victims to start", () => {
     kind: "move_pair", piece_id: "p1-0", target_progress: 13,
   });
   assert.equal(result.captured_player_index, 0);
-  assert.equal(result.state.players[0].pieces[0].progress, -1);
-  assert.equal(result.state.players[0].pieces[1].progress, -1);
+  assert.equal(result.state.players[0].pieces[0].progress, 0);
+  assert.equal(result.state.players[0].pieces[1].progress, 0);
   assert.equal(result.state.players[1].pieces[0].progress, 13);
   assert.equal(result.state.players[1].pieces[1].progress, 13);
   assert.deepEqual(result.state.pairs, [["p1-0", "p1-1"]]);
@@ -156,7 +163,7 @@ test("a pair can capture a single and both partners finish together", () => {
     kind: "move_pair", piece_id: "p0-0", target_progress: 1,
   });
   assert.equal(capture.captured_count, 1);
-  assert.equal(capture.state.players[1].pieces[0].progress, -1);
+  assert.equal(capture.state.players[1].pieces[0].progress, 0);
   assert.equal(capture.state.players[0].has_captured, true);
 
   const finish = create_initial_state();
@@ -249,7 +256,9 @@ test("three consecutive bonus rolls forfeit the turn", () => {
     for (let i = 0; i < 2; i++) {
       state = roll_for_current_player(state);
       assert.equal(state.shell_value, 4);
-      state = play_action(state, { kind: "enter", piece_id: `p0-${i}` }).state;
+      state = play_action(state, {
+        kind: "move", piece_id: `p0-${i}`, target_progress: 4,
+      }).state;
     }
     state = roll_for_current_player(state);
     assert.equal(state.current_player, 1);

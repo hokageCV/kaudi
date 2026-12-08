@@ -1,17 +1,16 @@
 # Rules implemented in Kaudi
 
 This is the local four-player variant implemented by the game. Other Kaudi /
-Chowka Bara variants may use different entry, capture, and finish rules.
+Chowka Bara variants may use different starting, capture, and finish rules.
 
 - Players take turns in order: Top, Left, Bottom, Right. Each has four pieces.
 - Four cowrie shells are tossed. The number facing up is the move value
   (1–4); if none face up, the value is 8. A 4 is **Chowka** and an 8 is
   **Ashta**.
-- Pieces start on their marked home squares. A piece enters the path from its
-  square only on a 4 or 8. Entering uses the roll; it does not also advance
-  the piece. A waiting piece on its home square does not block or capture
-  an active piece.
-- Entered pieces travel counterclockwise around the outer ring. If a player
+- Pieces start on their marked house squares and can move from there by the
+  full value of **any** roll. A captured piece returns to its starting house
+  and can move again on its next turn.
+- Pieces travel counterclockwise around the outer ring. If a player
   has not captured an opponent yet, their pieces keep circling instead of
   turning toward the center.
 - After that player's first capture and a complete outer circuit, their

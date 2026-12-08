@@ -4,6 +4,7 @@ export const OUTER_PATH_LENGTH = 16;
 export const INNER_PATH_LENGTH = 8;
 export const HOME_INDEX = OUTER_PATH_LENGTH + INNER_PATH_LENGTH; // center
 export const PATH_VERSION = 2;
+export const STATE_VERSION = 2;
 
 export const PLAYER_COLORS = [
   "#ca6b3a", // primary (top player)

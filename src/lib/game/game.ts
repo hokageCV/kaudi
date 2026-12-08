@@ -1,6 +1,6 @@
 import type { GameState, Player } from "./types";
 import { coord_for_piece, is_house_coord } from "./movement";
-import { PATH_VERSION, PIECES_PER_PLAYER } from "./constants";
+import { PATH_VERSION, PIECES_PER_PLAYER, STATE_VERSION } from "./constants";
 import { PLAYER_COLORS, PLAYER_NAMES } from "./constants";
 import { roll_shells, grants_extra_turn } from "./shells";
 import { compute_valid_actions, apply_action, type Action } from "./rules";
@@ -16,12 +16,13 @@ export function create_initial_state(player_count = 4): GameState {
     pieces: Array.from({ length: PIECES_PER_PLAYER }, (_, piece_i) => ({
       id: `p${index}-${piece_i}`,
       player_index: index,
-      progress: -1,
+      progress: 0,
     })),
   }));
 
   return {
     path_version: PATH_VERSION,
+    state_version: STATE_VERSION,
     current_player: 0,
     shell_value: null,
     extra_turn_queue: 0,
@@ -112,8 +113,7 @@ export function play_action(state: GameState, action: Action): TurnEvent {
   if (!get_valid_actions(state).some((valid) =>
     valid.kind === action.kind &&
     valid.piece_id === action.piece_id &&
-    (valid.kind === "enter" || (action.kind !== "enter" &&
-      valid.target_progress === action.target_progress))
+    valid.target_progress === action.target_progress
   )) {
     throw new Error("invalid action for the current roll");
   }

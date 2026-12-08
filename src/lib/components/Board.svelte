@@ -2,7 +2,7 @@
   import Cell from "./Cell.svelte";
   import Piece from "./Piece.svelte";
   import { BOARD_GRID } from "../game/board";
-  import { entry_coord, path_for_player } from "../game/path";
+  import { path_for_player } from "../game/path";
   import { pair_for_piece } from "../game/rules";
   import { game_store } from "../stores/game.svelte";
 
@@ -12,7 +12,6 @@
     color: string;
     row: number;
     col: number;
-    waiting: boolean;
     offset_index: number;
     stack_size: number;
   }
@@ -22,9 +21,7 @@
 
     for (const player of game_store.state.players) {
       for (const piece of player.pieces) {
-        const coord = piece.progress < 0
-          ? entry_coord(piece.player_index)
-          : path_for_player(piece.player_index)[piece.progress];
+        const coord = path_for_player(piece.player_index)[piece.progress];
         const key = `${coord.row}-${coord.col}`;
         const list = by_cell.get(key) ?? [];
         list.push(piece.id);
@@ -35,9 +32,7 @@
     const result: PlacedPiece[] = [];
     for (const player of game_store.state.players) {
       for (const piece of player.pieces) {
-        const coord = piece.progress < 0
-          ? entry_coord(piece.player_index)
-          : path_for_player(piece.player_index)[piece.progress];
+        const coord = path_for_player(piece.player_index)[piece.progress];
         const key = `${coord.row}-${coord.col}`;
         const cell_pieces = by_cell.get(key) ?? [piece.id];
         result.push({
@@ -46,7 +41,6 @@
           color: player.color,
           row: coord.row,
           col: coord.col,
-          waiting: piece.progress < 0,
           offset_index: cell_pieces.indexOf(piece.id),
           stack_size: cell_pieces.length,
         });
@@ -102,10 +96,9 @@
           >
             <Piece
               color={p.color}
-              waiting={p.waiting}
               paired={paired}
               highlighted={can_act(p.piece_id)}
-              label="{game_store.can_split(p.piece_id) ? 'Split pair' : p.waiting ? 'Enter' : paired ? 'Move pair' : 'Move'} — {game_store.state.players[p.player_index].name} piece {Number(p.piece_id.split('-')[1]) + 1}"
+              label="{game_store.can_split(p.piece_id) ? 'Split pair' : paired ? 'Move pair' : 'Move'} — {game_store.state.players[p.player_index].name} piece {Number(p.piece_id.split('-')[1]) + 1}"
               onclick={() => handle_click(p.piece_id)}
             />
           </div>
