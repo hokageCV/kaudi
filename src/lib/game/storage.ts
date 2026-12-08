@@ -15,6 +15,12 @@ function is_saved_state(value: unknown): value is GameState {
   if (!Number.isInteger(value.current_player) || (value.current_player as number) < 0 ||
       (value.current_player as number) >= value.players.length) return false;
   if (value.shell_value !== null && ![1, 2, 3, 4, 8].includes(value.shell_value as number)) return false;
+  if (value.shell_faces !== undefined && value.shell_faces !== null) {
+    if (!Array.isArray(value.shell_faces) || value.shell_faces.length !== 4 ||
+        !value.shell_faces.every((face) => typeof face === "boolean")) return false;
+    const full_count = value.shell_faces.filter(Boolean).length;
+    if (value.shell_value !== null && (full_count || 8) !== value.shell_value) return false;
+  }
   if (!Number.isInteger(value.extra_turn_queue) || (value.extra_turn_queue as number) < 0) return false;
   if (!Number.isInteger(value.streak_count) || (value.streak_count as number) < 0 ||
       (value.streak_count as number) > 2) return false;
@@ -107,6 +113,14 @@ function detach_pairs_on_houses(state: GameState): void {
     !is_house_coord(coord_for_piece(pieces.get(first_id)!)));
 }
 
+function restore_shell_faces(state: GameState): void {
+  if (state.shell_faces) return;
+  const value = state.shell_value;
+  state.shell_faces = value === null
+    ? null
+    : Array.from({ length: 4 }, (_, index) => index < (value === 8 ? 0 : value));
+}
+
 export function save_state(state: GameState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -125,6 +139,7 @@ export function load_state(): GameState | null {
     restore_legacy_pairs(parsed);
     migrate_start(parsed);
     detach_pairs_on_houses(parsed);
+    restore_shell_faces(parsed);
     return parsed;
   } catch {
     return null;

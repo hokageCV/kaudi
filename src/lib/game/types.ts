@@ -24,6 +24,7 @@ export interface GameState {
   state_version: number;
   current_player: number;
   shell_value: number | null;
+  shell_faces: boolean[] | null; // true = full side up, false = slit side up
   extra_turn_queue: number;
   streak_count: number; // consecutive Chowka/Ashta rolls this turn, caps at 3
   winner: number | null;

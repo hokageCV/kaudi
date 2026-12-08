@@ -1,22 +1,15 @@
-// 4 cowrie shells, each independently mouth-up (1) or mouth-down (0), p = 0.5.
-// Count of mouth-up shells maps to a game value. See RULES.md.
+// Four cowries, each independently landing full-side up or slit-side up.
+// Count full sides for 1–4; four slits score 8. See RULES.md.
 
 const SHELL_COUNT = 4;
 
-const VALUE_BY_UP_COUNT: Record<number, number> = {
-  4: 4, // Chowka
-  3: 3,
-  2: 2,
-  1: 1,
-  0: 8, // Ashta
-};
-
-export function roll_shells(): { up_count: number; value: number } {
-  let up_count = 0;
+export function roll_shells(): { full_faces: boolean[]; value: number } {
+  const full_faces: boolean[] = [];
   for (let i = 0; i < SHELL_COUNT; i++) {
-    if (Math.random() < 0.5) up_count++;
+    full_faces.push(Math.random() < 0.5);
   }
-  return { up_count, value: VALUE_BY_UP_COUNT[up_count] };
+  const full_count = full_faces.filter(Boolean).length;
+  return { full_faces, value: full_count || 8 };
 }
 
 export function grants_extra_turn(value: number): boolean {

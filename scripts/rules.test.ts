@@ -312,7 +312,7 @@ test("the inner lap requires a capture and the center requires an exact roll", (
 
 test("three consecutive bonus rolls forfeit the turn", () => {
   const random = Math.random;
-  Math.random = () => 0; // all four shells up => 4
+  Math.random = () => 0; // all four full sides up => 4
   try {
     let state = create_initial_state();
     for (let i = 0; i < 2; i++) {
@@ -334,6 +334,25 @@ test("three consecutive bonus rolls forfeit the turn", () => {
 test("shell rolls only produce the documented values", () => {
   for (let i = 0; i < 100; i++) {
     const roll = roll_shells();
-    assert.equal(roll.value, roll.up_count === 0 ? 8 : roll.up_count);
+    const full_count = roll.full_faces.filter(Boolean).length;
+    assert.equal(roll.value, full_count || 8);
+  }
+});
+
+test("one full side scores 1, four full sides score 4, and four slits score 8", () => {
+  const random = Math.random;
+  try {
+    for (const [faces, score] of [
+      [[true, false, false, false], 1],
+      [[true, true, true, false], 3],
+      [[true, true, true, true], 4],
+      [[false, false, false, false], 8],
+    ] as const) {
+      let index = 0;
+      Math.random = () => faces[index++] ? 0 : 1;
+      assert.deepEqual(roll_shells(), { full_faces: [...faces], value: score });
+    }
+  } finally {
+    Math.random = random;
   }
 });

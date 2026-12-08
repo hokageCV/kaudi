@@ -24,6 +24,7 @@ export function create_initial_state(player_count = 4): GameState {
     state_version: STATE_VERSION,
     current_player: 0,
     shell_value: null,
+    shell_faces: null,
     extra_turn_queue: 0,
     streak_count: 0,
     winner: null,
@@ -55,8 +56,9 @@ export function roll_for_current_player(state: GameState): GameState {
   if (state.winner !== null) return state;
 
   const next = structuredClone(state);
-  const { value } = roll_shells();
+  const { value, full_faces } = roll_shells();
   next.shell_value = value;
+  next.shell_faces = full_faces;
   next.streak_count = grants_extra_turn(value) ? next.streak_count + 1 : 0;
 
   if (next.streak_count >= STREAK_FORFEIT_LIMIT) {

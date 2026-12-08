@@ -41,6 +41,37 @@ test("an even saved roll restores the option to start a pair", () => {
     action.kind === "start_pair" && action.target_progress === 2).length, 6);
 });
 
+test("old saves infer cowrie faces from their saved score", () => {
+  values.clear();
+  const old_save = JSON.parse(JSON.stringify(create_initial_state()));
+  delete old_save.shell_faces;
+  old_save.shell_value = 8;
+  values.set("kaudi-save", JSON.stringify(old_save));
+  assert.deepEqual(load_state()?.shell_faces, [false, false, false, false]);
+
+  old_save.shell_value = 3;
+  values.set("kaudi-save", JSON.stringify(old_save));
+  assert.deepEqual(load_state()?.shell_faces, [true, true, true, false]);
+});
+
+test("a saved toss keeps the actual cowrie faces", () => {
+  values.clear();
+  const state = create_initial_state();
+  state.shell_value = 2;
+  state.shell_faces = [false, true, false, true];
+  save_state(state);
+  assert.deepEqual(load_state()?.shell_faces, [false, true, false, true]);
+});
+
+test("saved cowrie faces must agree with the score", () => {
+  values.clear();
+  const state = create_initial_state();
+  state.shell_value = 8;
+  state.shell_faces = [true, true, true, true];
+  save_state(state);
+  assert.equal(load_state(), null);
+});
+
 test("a saved roll with no moves passes the turn", () => {
   const state = create_initial_state();
   state.shell_value = 2;

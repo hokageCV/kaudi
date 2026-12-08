@@ -4,9 +4,9 @@ This is the local four-player variant implemented by the game. Other Kaudi /
 Chowka Bara variants may use different starting, capture, and finish rules.
 
 - Players take turns in order: Top, Left, Bottom, Right. Each has four pieces.
-- Four cowrie shells are tossed. The number facing up is the move value
-  (1–4); if none face up, the value is 8. A 4 is **Chowka** and an 8 is
-  **Ashta**.
+- Four cowrie shells are tossed. Count the shells showing their full side:
+  one, two, or three full sides score 1, 2, or 3. Four full sides score
+  **4 (Chowka)**; four slit sides score **8 (Ashta)**.
 - Pieces start on their marked house squares and can move from there by the
   full value of **any** roll. A captured piece returns to its starting house
   and can move again on its next turn.
