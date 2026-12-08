@@ -5,21 +5,23 @@
   interface Props {
     kind: CellKind;
     active?: boolean;
+    color?: string;
     children?: Snippet;
   }
 
-  let { kind, active = false, children }: Props = $props();
+  let { kind, active = false, color, children }: Props = $props();
 </script>
 
 <div
-  class="aspect-square flex items-center justify-center rounded-md border {active
-    ? 'border-[3px] border-text shadow-md'
-    : 'border-text/10'} {kind ===
+  class="aspect-square flex items-center justify-center rounded-md border border-text/10 transition-colors {kind ===
     'empty'
     ? 'bg-background'
     : kind === 'safe'
-      ? active ? 'bg-secondary/50' : 'bg-secondary/30'
+      ? 'bg-secondary/30'
       : 'bg-primary/20'}"
+  style:background-color={kind === 'safe' && color
+    ? `color-mix(in srgb, ${color} ${active ? 50 : 25}%, var(--background))`
+    : undefined}
 >
   {#if children}
     {@render children()}

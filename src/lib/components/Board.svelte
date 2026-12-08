@@ -49,7 +49,11 @@
     return result;
   });
 
-  const active_house = $derived(path_for_player(game_store.state.current_player)[0]);
+  const houses = $derived(game_store.state.players.map((player) => ({
+    player_index: player.index,
+    color: player.color,
+    coord: path_for_player(player.index)[0],
+  })));
 
   function can_act(piece_id: string): boolean {
     const pair = pair_for_piece(game_store.state, piece_id);
@@ -73,7 +77,12 @@
     <div class="absolute inset-0 grid grid-cols-5 grid-rows-5">
       {#each BOARD_GRID as row_cells, row (row)}
         {#each row_cells as kind, col (col)}
-          <Cell {kind} active={game_store.state.winner === null && row === active_house.row && col === active_house.col} />
+          {@const house = houses.find(({ coord }) => coord.row === row && coord.col === col)}
+          <Cell
+            {kind}
+            color={house?.color}
+            active={game_store.state.winner === null && house?.player_index === game_store.state.current_player}
+          />
         {/each}
       {/each}
     </div>
