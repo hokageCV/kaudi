@@ -50,7 +50,9 @@ function make_game_store() {
     no_moves_last_roll = false;
 
     const actor_name = state.players[actor_index].name;
-    if (result.captured_player_index !== null) {
+    if (state.winner !== null) {
+      last_message = `${actor_name} wins!`;
+    } else if (result.captured_player_index !== null) {
       const victim_name = state.players[result.captured_player_index].name;
       last_message = `${actor_name} captured ${victim_name}'s piece — extra turn!`;
     } else if (result.reached_home) {

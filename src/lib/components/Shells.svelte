@@ -36,7 +36,7 @@
   </div>
 
   <div aria-live="polite" class="text-sm min-h-5">
-    {#if game_state.shell_value !== null}
+    {#if game_state.shell_value !== null && game_state.winner === null}
       Rolled {game_state.shell_value} — choose a highlighted piece
     {/if}
   </div>

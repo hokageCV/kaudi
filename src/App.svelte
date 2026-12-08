@@ -26,7 +26,7 @@
     <div class="mt-2 space-y-2">
       <p>Pass the device to the player whose turn is shown. Roll the four shells, then choose a highlighted piece. A 4 or 8 lets you enter a new piece and gives another turn.</p>
       <p>Travel around the outer ring. Capture an opponent to unlock your path to the center. Safe squares protect pieces; stacked opponents block a landing. Bring all four pieces home to win.</p>
-      <p>The game saves in this browser. Full variant rules are in the project’s RULES.md.</p>
+      <p>The game saves in this browser. Restart clears your progress.</p>
     </div>
   </details>
 

@@ -14,6 +14,10 @@
     aria-hidden="true"
   ></span>
   <span class="text-sm" aria-live="polite">
-    <strong>{current.name}'s</strong> turn · {state.shell_value === null ? 'roll shells' : 'move a piece'}
+    {#if state.winner !== null}
+      Game over
+    {:else}
+      <strong>{current.name}'s</strong> turn · {state.shell_value === null ? 'roll shells' : 'move a piece'}
+    {/if}
   </span>
 </div>
