@@ -25,6 +25,7 @@
   }
 
   function handle_restart() {
+    if (!window.confirm("Restart the game? Your current progress will be lost.")) return;
     clearTimeout(roll_timeout);
     roll_timeout = undefined;
     is_rolling = false;
