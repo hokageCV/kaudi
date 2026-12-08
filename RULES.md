@@ -35,9 +35,11 @@ Chowka Bara variants may use different starting, capture, and finish rules.
   captured pieces return to their starting squares.
 - A pair splits immediately on landing on any marked house. Both pieces
   remain there and move independently afterward. Both can finish together.
-- Rolling 4 or 8, capturing, or reaching home grants **one** extra turn
-  (these rewards do not add together for one move). Three consecutive
-  Chowka/Ashta rolls forfeit the current turn. If no move is available after
-  a roll, that roll is passed.
+- Rolling 4 or 8 grants another toss. You may take that toss before moving;
+  each rolled value remains available to move later, in any order. Capturing
+  or reaching home also grants another toss (these rewards do not add together
+  with a 4/8 for the same move). The turn passes when all rolled values are
+  used and no tosses remain. Three consecutive Chowka/Ashta tosses forfeit
+  the turn and discard all pending rolls. Rolls with no legal move are passed.
 
 The game saves locally in the browser. Restart clears the current game.

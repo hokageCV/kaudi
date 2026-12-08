@@ -5,6 +5,8 @@ import {
   get_valid_actions,
   play_action,
   roll_for_current_player,
+  select_roll,
+  can_roll,
 } from "../src/lib/game/game";
 import { advance_progress } from "../src/lib/game/movement";
 import { roll_shells } from "../src/lib/game/shells";
@@ -15,6 +17,7 @@ test("all rolls move pieces directly from their starting house", () => {
   for (const value of [1, 2, 3, 4, 8]) {
     const state = create_initial_state();
     state.shell_value = value;
+    if (value === 4 || value === 8) state.extra_turn_queue = 1; // bonus earned on toss
     assert.equal(get_valid_actions(state).filter((action) => action.kind === "move").length, 4);
     const next = play_action(state, {
       kind: "move", piece_id: "p0-0", target_progress: value,
@@ -41,6 +44,7 @@ test("a normal roll moves a piece at the starting house and passes the turn", ()
 test("safe cells allow opponents to coexist without capture", () => {
   const state = create_initial_state();
   state.shell_value = 4;
+  state.extra_turn_queue = 1;
   const result = play_action(state, {
     kind: "move", piece_id: "p0-0", target_progress: 4,
   }); // left player's starting house
@@ -119,6 +123,7 @@ test("an even roll can move two starting pieces as a newly formed pair", () => {
   const state = create_initial_state();
   assert.deepEqual(get_valid_actions(state), []);
   state.shell_value = 4;
+  state.extra_turn_queue = 1;
   const actions = get_valid_actions(state).filter((action) => action.kind === "start_pair");
   assert.equal(actions.length, 6);
   assert.ok(actions.every((action) => action.target_progress === 2));
@@ -329,6 +334,74 @@ test("three consecutive bonus rolls forfeit the turn", () => {
   } finally {
     Math.random = random;
   }
+});
+
+test("a 4 can be banked before a 2, then spent in either order", () => {
+  const random = Math.random;
+  try {
+    for (const first_value of [4, 2]) {
+      let draw = 0;
+      Math.random = () => draw++ < 4 ? 0 : draw % 2 === 0 ? 0 : 1;
+      let state = roll_for_current_player(create_initial_state());
+      assert.equal(state.shell_value, 4);
+      assert.equal(state.extra_turn_queue, 1);
+      state = roll_for_current_player(state);
+      assert.equal(state.shell_value, 2);
+      assert.deepEqual(state.banked_rolls.map((roll) => roll.value), [4]);
+      assert.equal(state.extra_turn_queue, 0);
+      assert.equal(can_roll(state), false);
+
+      if (first_value === 4) state = select_roll(state, 0);
+      assert.equal(state.shell_value, first_value);
+      state = play_action(state, {
+        kind: "move", piece_id: "p0-0", target_progress: first_value,
+      }).state;
+      assert.equal(state.current_player, 0);
+      assert.equal(state.shell_value, first_value === 4 ? 2 : 4);
+      state = play_action(state, {
+        kind: "move", piece_id: "p0-1", target_progress: state.shell_value!,
+      }).state;
+      assert.equal(state.current_player, 1);
+      assert.deepEqual(state.banked_rolls, []);
+      assert.equal(state.players[0].pieces[0].progress, first_value);
+    }
+  } finally {
+    Math.random = random;
+  }
+});
+
+test("three consecutive bonus tosses discard every banked roll", () => {
+  const random = Math.random;
+  try {
+    let draw = 0;
+    Math.random = () => Math.floor(draw++ / 4) === 1 ? 1 : 0;
+    let state = create_initial_state();
+    state = roll_for_current_player(state); // 4
+    state = roll_for_current_player(state); // 8
+    assert.deepEqual(state.banked_rolls.map((roll) => roll.value), [4]);
+    state = roll_for_current_player(state); // 4: forfeit
+    assert.equal(state.current_player, 1);
+    assert.equal(state.shell_value, null);
+    assert.deepEqual(state.banked_rolls, []);
+    assert.equal(state.extra_turn_queue, 0);
+    assert.equal(state.streak_count, 0);
+  } finally {
+    Math.random = random;
+  }
+});
+
+test("a capture on a bonus roll does not add another toss", () => {
+  const state = create_initial_state();
+  state.shell_value = 4;
+  state.extra_turn_queue = 1;
+  // Left's progress 13 is Top's outer progress 1; reach it with a 4 from 13.
+  state.players[0].pieces[0].progress = 13;
+  state.players[1].pieces[0].progress = 13;
+  const result = play_action(state, {
+    kind: "move", piece_id: "p0-0", target_progress: 1,
+  });
+  assert.equal(result.captured_count, 1);
+  assert.equal(result.state.extra_turn_queue, 1);
 });
 
 test("shell rolls only produce the documented values", () => {

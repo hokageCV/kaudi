@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { create_initial_state, resume_game } from "../src/lib/game/game";
+import { create_initial_state, resume_game, select_roll } from "../src/lib/game/game";
 import { load_state, save_state } from "../src/lib/game/storage";
 import { HOME_INDEX, PATH_VERSION, STATE_VERSION } from "../src/lib/game/constants";
 
@@ -72,6 +72,15 @@ test("saved cowrie faces must agree with the score", () => {
   assert.equal(load_state(), null);
 });
 
+test("saved pending rolls must have matching cowrie faces", () => {
+  values.clear();
+  const state = create_initial_state();
+  state.shell_value = 2;
+  state.banked_rolls = [{ value: 4, faces: [false, false, false, false] }];
+  save_state(state);
+  assert.equal(load_state(), null);
+});
+
 test("a saved roll with no moves passes the turn", () => {
   const state = create_initial_state();
   state.shell_value = 2;
@@ -81,6 +90,45 @@ test("a saved roll with no moves passes the turn", () => {
   assert.equal(resumed.state.current_player, 1);
   assert.equal(resumed.state.shell_value, null);
   assert.deepEqual(resumed.actions, []);
+});
+
+test("saved pending rolls remain selectable in either order", () => {
+  values.clear();
+  const state = create_initial_state();
+  state.shell_value = 2;
+  state.shell_faces = [true, false, true, false];
+  state.banked_rolls = [{ value: 4, faces: [true, true, true, true] }];
+  save_state(state);
+  const restored = load_state();
+  assert.ok(restored);
+  assert.deepEqual(restored.banked_rolls, state.banked_rolls);
+  const selected = select_roll(restored, 0);
+  assert.equal(selected.shell_value, 4);
+  assert.deepEqual(selected.shell_faces, [true, true, true, true]);
+  assert.deepEqual(selected.banked_rolls, [{ value: 2, faces: [true, false, true, false] }]);
+  assert.equal(resume_game(selected).actions.filter((action) => action.kind === "start_pair").length, 6);
+});
+
+test("loading an old unspent bonus roll credits its extra toss", () => {
+  values.clear();
+  const old_save = JSON.parse(JSON.stringify(create_initial_state()));
+  delete old_save.banked_rolls;
+  old_save.shell_value = 4;
+  values.set("kaudi-save", JSON.stringify(old_save));
+  assert.equal(load_state()?.extra_turn_queue, 1);
+});
+
+test("an unusable roll stays banked while another roll can move", () => {
+  const state = create_initial_state();
+  state.players[0].has_captured = true;
+  for (const piece of state.players[0].pieces) piece.progress = HOME_INDEX - 1;
+  state.shell_value = 4;
+  state.banked_rolls = [{ value: 1, faces: [true, false, false, false] }];
+  const resumed = resume_game(state);
+  assert.equal(resumed.state.current_player, 0);
+  assert.equal(resumed.state.shell_value, 1);
+  assert.equal(resumed.actions.length, 4);
+  assert.deepEqual(resumed.state.banked_rolls.map((roll) => roll.value), [4]);
 });
 
 test("invalid and outdated saves are ignored", () => {

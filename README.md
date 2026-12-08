@@ -7,7 +7,8 @@ or network connection are needed after the site loads.
 
 Pass the device to the player whose house is highlighted. Roll the shells,
 then select one of the highlighted pieces on the board. Pieces start on their
-home squares and can move immediately on any roll. Two pieces meeting outside
+home squares and can move immediately on any roll. A 4 or 8 lets you roll
+again before moving; choose pending rolls in any order. Two pieces meeting outside
 a house form a pair: it moves on even rolls at half speed, can be captured
 only by another pair, and separates on landing on any house. Captures unlock
 the path to the center. The first player to bring all four pieces home wins.

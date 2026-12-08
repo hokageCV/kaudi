@@ -126,7 +126,8 @@ export function apply_action(state: GameState, action: Action): ActionResult {
     next.pairs = next.pairs.filter((pair) => !pair.includes(moving_pair[0]));
   }
 
-  if (grants_extra_turn(next.shell_value ?? 0) || captured.length > 0 || reached_home) {
+  // The bonus from a 4/8 is credited when tossed, not again when moved.
+  if (!grants_extra_turn(next.shell_value ?? 0) && (captured.length > 0 || reached_home)) {
     next.extra_turn_queue += 1;
   }
 

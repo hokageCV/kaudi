@@ -3,8 +3,9 @@ import {
   roll_for_current_player,
   get_valid_actions,
   play_action,
-  skip_empty_roll,
   resume_game,
+  can_roll,
+  select_roll,
 } from "../game/game";
 import { save_state, load_state, clear_state } from "../game/storage";
 import type { Action } from "../game/rules";
@@ -18,7 +19,7 @@ function make_game_store() {
   let last_message = $state("");
 
   function roll() {
-    if (state.shell_value !== null || state.winner !== null) return;
+    if (!can_roll(state)) return;
     no_moves_last_roll = false;
     last_message = "";
 
@@ -33,11 +34,14 @@ function make_game_store() {
       return;
     }
 
-    valid_actions = get_valid_actions(state);
-    if (valid_actions.length === 0) {
+    const settled = resume_game(state);
+    state = settled.state;
+    valid_actions = settled.actions;
+    if (state.current_player !== roller_index) {
       no_moves_last_roll = true;
       last_message = "No valid moves — turn passed.";
-      state = skip_empty_roll($state.snapshot(state));
+    } else if (valid_actions.length === 0) {
+      last_message = "No move for this roll — roll again or use another pending roll.";
     }
     save_state(state);
   }
@@ -45,8 +49,9 @@ function make_game_store() {
   function choose(action: Action) {
     const actor_index = state.current_player;
     const result = play_action($state.snapshot(state), action);
-    state = result.state;
-    valid_actions = [];
+    const settled = resume_game(result.state);
+    state = settled.state;
+    valid_actions = settled.actions;
     no_moves_last_roll = false;
 
     const actor_name = state.players[actor_index].name;
@@ -60,6 +65,14 @@ function make_game_store() {
     } else {
       last_message = "";
     }
+    save_state(state);
+  }
+
+  function use_roll(index: number) {
+    const settled = resume_game(select_roll($state.snapshot(state), index));
+    state = settled.state;
+    valid_actions = settled.actions;
+    last_message = "";
     save_state(state);
   }
 
@@ -85,6 +98,7 @@ function make_game_store() {
       return last_message;
     },
     roll,
+    use_roll,
     choose,
     restart,
   };

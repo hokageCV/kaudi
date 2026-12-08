@@ -25,6 +25,7 @@ export function create_initial_state(player_count = 4): GameState {
     current_player: 0,
     shell_value: null,
     shell_faces: null,
+    banked_rolls: [],
     extra_turn_queue: 0,
     streak_count: 0,
     winner: null,
@@ -33,18 +34,22 @@ export function create_initial_state(player_count = 4): GameState {
   };
 }
 
-/** Moves to the next roll: either the same player's queued extra turn, or the next player. */
+/** Consume the selected roll; continue with banked rolls, a bonus toss, or the next player. */
 function advance_or_continue(state: GameState): GameState {
   const next = structuredClone(state);
-  if (next.extra_turn_queue > 0) {
-    next.extra_turn_queue -= 1;
-    next.shell_value = null;
+  const following = next.banked_rolls.shift();
+  next.shell_value = following?.value ?? null;
+  next.shell_faces = following?.faces ?? null;
+  if (following || next.extra_turn_queue > 0) {
     return next;
   }
   next.current_player = (next.current_player + 1) % next.players.length;
-  next.shell_value = null;
   next.streak_count = 0;
   return next;
+}
+
+export function can_roll(state: GameState): boolean {
+  return state.winner === null && (state.shell_value === null || state.extra_turn_queue > 0);
 }
 
 /**
@@ -53,9 +58,13 @@ function advance_or_continue(state: GameState): GameState {
  * passed on immediately, with shell_value left null.
  */
 export function roll_for_current_player(state: GameState): GameState {
-  if (state.winner !== null) return state;
+  if (!can_roll(state)) return state;
 
   const next = structuredClone(state);
+  if (next.shell_value !== null) {
+    next.banked_rolls.push({ value: next.shell_value, faces: next.shell_faces ?? [] });
+  }
+  if (next.extra_turn_queue > 0) next.extra_turn_queue -= 1;
   const { value, full_faces } = roll_shells();
   next.shell_value = value;
   next.shell_faces = full_faces;
@@ -63,12 +72,27 @@ export function roll_for_current_player(state: GameState): GameState {
 
   if (next.streak_count >= STREAK_FORFEIT_LIMIT) {
     next.extra_turn_queue = 0;
+    next.banked_rolls = [];
     next.streak_count = 0;
     next.shell_value = null;
+    next.shell_faces = null;
     next.current_player = (next.current_player + 1) % next.players.length;
     return next;
   }
 
+  if (grants_extra_turn(value)) next.extra_turn_queue += 1;
+  return next;
+}
+
+/** Select any banked roll; its cowrie faces move with its score. */
+export function select_roll(state: GameState, index: number): GameState {
+  if (state.shell_value === null || !Number.isInteger(index) ||
+      index < 0 || index >= state.banked_rolls.length) throw new Error("invalid roll selection");
+  const next = structuredClone(state);
+  const selected = next.banked_rolls[index];
+  next.banked_rolls[index] = { value: next.shell_value!, faces: next.shell_faces ?? [] };
+  next.shell_value = selected.value;
+  next.shell_faces = selected.faces;
   return next;
 }
 
@@ -78,11 +102,20 @@ export function get_valid_actions(state: GameState): Action[] {
 
 /** Restore the action choices for a saved roll, or pass an unusable roll. */
 export function resume_game(state: GameState): { state: GameState; actions: Action[] } {
-  const actions = get_valid_actions(state);
-  if (state.shell_value !== null && actions.length === 0) {
-    return { state: skip_empty_roll(state), actions: [] };
+  let next = state;
+  let actions = get_valid_actions(next);
+  if (next.shell_value !== null && actions.length === 0 && next.extra_turn_queue === 0) {
+    const usable_index = next.banked_rolls.findIndex((_, index) =>
+      get_valid_actions(select_roll(next, index)).length > 0);
+    if (usable_index !== -1) {
+      next = select_roll(next, usable_index);
+      actions = get_valid_actions(next);
+    } else {
+      // No pending roll can move anything; discard the whole bank.
+      while (next.shell_value !== null) next = skip_empty_roll(next);
+    }
   }
-  return { state, actions };
+  return { state: next, actions };
 }
 
 export interface TurnEvent {

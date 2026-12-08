@@ -21,6 +21,16 @@ function is_saved_state(value: unknown): value is GameState {
     const full_count = value.shell_faces.filter(Boolean).length;
     if (value.shell_value !== null && (full_count || 8) !== value.shell_value) return false;
   }
+  if (value.banked_rolls !== undefined) {
+    if (!Array.isArray(value.banked_rolls) ||
+        (value.shell_value === null && value.banked_rolls.length > 0) ||
+        !value.banked_rolls.every((roll: unknown) => {
+          if (!is_record(roll) || ![1, 2, 3, 4, 8].includes(roll.value as number) ||
+              !Array.isArray(roll.faces) || roll.faces.length !== 4 ||
+              !roll.faces.every((face) => typeof face === "boolean")) return false;
+          return (roll.faces.filter(Boolean).length || 8) === roll.value;
+        })) return false;
+  }
   if (!Number.isInteger(value.extra_turn_queue) || (value.extra_turn_queue as number) < 0) return false;
   if (!Number.isInteger(value.streak_count) || (value.streak_count as number) < 0 ||
       (value.streak_count as number) > 2) return false;
@@ -121,6 +131,13 @@ function restore_shell_faces(state: GameState): void {
     : Array.from({ length: 4 }, (_, index) => index < (value === 8 ? 0 : value));
 }
 
+function restore_banked_rolls(state: GameState): void {
+  if (state.banked_rolls) return;
+  state.banked_rolls = [];
+  // Earlier versions granted the bonus after moving, rather than on the toss.
+  if (state.shell_value === 4 || state.shell_value === 8) state.extra_turn_queue += 1;
+}
+
 export function save_state(state: GameState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -140,6 +157,7 @@ export function load_state(): GameState | null {
     migrate_start(parsed);
     detach_pairs_on_houses(parsed);
     restore_shell_faces(parsed);
+    restore_banked_rolls(parsed);
     return parsed;
   } catch {
     return null;

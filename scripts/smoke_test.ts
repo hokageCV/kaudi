@@ -3,7 +3,9 @@ import {
   roll_for_current_player,
   get_valid_actions,
   play_action,
-  skip_empty_roll,
+  can_roll,
+  resume_game,
+  select_roll,
 } from "../src/lib/game/game";
 
 function simulate_one_game(max_rolls = 20000): { rolls: number; winner: number | null } {
@@ -11,18 +13,24 @@ function simulate_one_game(max_rolls = 20000): { rolls: number; winner: number |
   let rolls = 0;
 
   while (state.winner === null && rolls < max_rolls) {
-    state = roll_for_current_player(state);
-    rolls++;
-    if (state.shell_value === null) continue; // forfeited turn
+    if (can_roll(state) && (state.shell_value === null || Math.random() < 0.5)) {
+      state = resume_game(roll_for_current_player(state)).state;
+      rolls++;
+      continue;
+    }
+
+    if (state.banked_rolls.length > 0 && Math.random() < 0.5) {
+      state = select_roll(state, Math.floor(Math.random() * state.banked_rolls.length));
+    }
 
     const actions = get_valid_actions(state);
     if (actions.length === 0) {
-      state = skip_empty_roll(state);
+      state = resume_game(state).state;
       continue;
     }
 
     const chosen = actions[Math.floor(Math.random() * actions.length)];
-    state = play_action(state, chosen).state;
+    state = resume_game(play_action(state, chosen).state).state;
   }
 
   return { rolls, winner: state.winner };
