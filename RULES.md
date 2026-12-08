@@ -1,9 +1,10 @@
 # Rules implemented in Kaudi
 
-This is the local four-player variant implemented by the game. Other Kaudi /
+This is the local 2–4 player variant implemented by the game. Other Kaudi /
 Chowka Bara variants may use different starting, capture, and finish rules.
 
-- Players take turns in order: Top, Left, Bottom, Right. Each has four pieces.
+- Players take turns in seat order. Two players use opposite houses (Top and
+  Bottom); three use Top, Left, and Bottom; four use all houses. Each has four pieces.
 - Four cowrie shells are tossed. Count the shells showing their full side:
   one, two, or three full sides score 1, 2, or 3. Four full sides score
   **4 (Chowka)**; four slit sides score **8 (Ashta)**.
@@ -43,5 +44,5 @@ Chowka Bara variants may use different starting, capture, and finish rules.
   the turn and discard all pending rolls. Rolls with no legal move are passed.
 
 The game saves locally in the browser. The welcome page can continue a saved
-game or set up a new four-player game with custom names and distinct colors.
+game or set up a new 2–4 player game with custom names and distinct colors.
 Restart clears the current game and returns to the welcome page.

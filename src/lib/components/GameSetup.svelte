@@ -12,18 +12,21 @@
     name,
     color: PLAYER_COLORS[index] as string,
   })));
+  let player_count = $state(2);
+  const active_seats = $derived(player_count === 2 ? [0, 2] : [0, 1, 2, 3].slice(0, player_count));
+  const active_players = $derived(active_seats.map((seat) => players[seat]));
 
   const positions = ["Top", "Left", "Bottom", "Right"];
   const colors = ["Terracotta", "Mint", "Sky", "Lilac", "Coral", "Ochre", "Fern", "Rose"];
   const valid = $derived(
-    players.every((player) => player.name.trim().length > 0) &&
-    new Set(players.map((player) => player.name.trim().toLocaleLowerCase())).size === players.length &&
-    new Set(players.map((player) => player.color)).size === players.length,
+    active_players.every((player) => player.name.trim().length > 0) &&
+    new Set(active_players.map((player) => player.name.trim().toLocaleLowerCase())).size === player_count &&
+    new Set(active_players.map((player) => player.color)).size === player_count,
   );
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (valid) onstart(players.map((player) => ({ name: player.name.trim(), color: player.color })));
+    if (valid) onstart(active_players.map((player) => ({ name: player.name.trim(), color: player.color })));
   }
 </script>
 
@@ -36,25 +39,40 @@
       <p class="text-xs font-bold uppercase tracking-[.3em] text-primary">Before the first toss</p>
       <h1 class="mt-3 font-serif text-4xl tracking-tight sm:text-6xl">Gather your players.</h1>
       <p class="mt-4 max-w-xl text-sm leading-relaxed text-text/70 sm:text-base">
-        Name each seat and give it a color. The seats stay in this order around the board.
+        Choose two to four players, then name each seat and give it a color.
       </p>
     </div>
 
     <form onsubmit={submit} class="mt-6 space-y-4 sm:mt-8">
+      <fieldset>
+        <legend class="mb-2 text-sm font-medium">Number of players</legend>
+        <div class="flex gap-2">
+          {#each [2, 3, 4] as count}
+            <label class="cursor-pointer rounded-full border px-5 py-2 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary {player_count === count ? 'border-primary bg-primary text-background' : 'border-text/25 bg-background hover:border-primary'}">
+              <input type="radio" name="player-count" value={count} bind:group={player_count} class="sr-only" />
+              {count}
+            </label>
+          {/each}
+        </div>
+        <p class="mt-2 text-sm text-text/65">
+          {player_count === 2 ? "Two players sit opposite: top and bottom." : "Players take turns in the seat order shown below."}
+        </p>
+      </fieldset>
       <div class="grid gap-4 sm:grid-cols-2">
-        {#each players as player, index (index)}
+        {#each active_seats as seat, index (seat)}
+          {@const player = players[seat]}
           <section class="rounded-xl border border-text/15 bg-background p-5 shadow-[0_3px_0_var(--accent)]">
             <div class="flex items-center gap-3">
               <span class="flex h-9 w-9 items-center justify-center rounded-full font-serif text-lg text-text shadow-sm" style:background-color={player.color}>{index + 1}</span>
               <div>
                 <p class="text-xs font-semibold uppercase tracking-[.2em] text-text/55">Seat {index + 1}</p>
-                <h2 class="font-serif text-xl">{positions[index]}</h2>
+                <h2 class="font-serif text-xl">{positions[seat]}</h2>
               </div>
             </div>
 
-            <label for="player-{index}" class="mt-5 block text-sm font-medium">Player name</label>
+            <label for="player-{seat}" class="mt-5 block text-sm font-medium">Player name</label>
             <input
-              id="player-{index}"
+              id="player-{seat}"
               type="text"
               maxlength="20"
               autocomplete="off"
@@ -62,10 +80,10 @@
               bind:value={player.name}
               class="mt-2 min-h-11 w-full rounded-md border border-text/25 bg-white px-3 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
             />
-            <p id="color-label-{index}" class="mt-5 text-sm font-medium">Piece color</p>
-            <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="color-label-{index}">
+            <p id="color-label-{seat}" class="mt-5 text-sm font-medium">Piece color</p>
+            <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="color-label-{seat}">
               {#each COLOR_CHOICES as color, color_index (color)}
-                {@const taken = players.some((other, other_index) => other_index !== index && other.color === color)}
+                {@const taken = active_seats.some((other_seat) => other_seat !== seat && players[other_seat].color === color)}
                 <button
                   type="button"
                   class="h-8 w-8 rounded-full border-2 border-text/25 shadow-[inset_0_2px_2px_#ffffff88,0_2px_2px_#00000033] transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text disabled:cursor-not-allowed disabled:opacity-30 sm:h-9 sm:w-9"

@@ -5,7 +5,7 @@ import { HOME_INDEX, OUTER_PATH_LENGTH } from "./constants";
 
 /** Board coordinate for a piece, including one at its starting house. */
 export function coord_for_piece(piece: Piece): GridCoord {
-  return path_for_player(piece.player_index)[piece.progress];
+  return path_for_player(piece.seat_index ?? piece.player_index)[piece.progress];
 }
 
 export function is_safe_coord(coord: GridCoord): boolean {

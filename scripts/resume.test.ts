@@ -74,6 +74,39 @@ test("custom player names and colors survive a saved game", () => {
   assert.equal(restored?.players[0].color, "#4f9b72");
 });
 
+test("two- and three-player games resume with their chosen houses", () => {
+  for (const count of [2, 3]) {
+    values.clear();
+    const state = create_initial_state(count);
+    state.shell_value = 2;
+    state.current_player = count - 1;
+    save_state(state);
+    const restored = load_state();
+    assert.ok(restored);
+    assert.equal(restored.players.length, count);
+    assert.equal(restored.players[count - 1].pieces[0].seat_index, 2);
+    assert.equal(resume_game(restored).actions.length > 0, true);
+  }
+});
+
+test("existing four-player saves without seat indexes still load", () => {
+  values.clear();
+  const state = create_initial_state();
+  for (const player of state.players) {
+    for (const piece of player.pieces) delete piece.seat_index;
+  }
+  save_state(state);
+  assert.equal(load_state()?.players.length, 4);
+});
+
+test("saved pieces cannot claim the wrong house", () => {
+  values.clear();
+  const state = create_initial_state(2);
+  state.players[1].pieces[0].seat_index = 1;
+  save_state(state);
+  assert.equal(load_state(), null);
+});
+
 test("saved cowrie faces must agree with the score", () => {
   values.clear();
   const state = create_initial_state();

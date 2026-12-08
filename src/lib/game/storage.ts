@@ -9,7 +9,8 @@ function is_record(value: unknown): value is Record<string, unknown> {
 }
 
 function is_saved_state(value: unknown): value is GameState {
-  if (!is_record(value) || !Array.isArray(value.players) || value.players.length !== 4) return false;
+  if (!is_record(value) || !Array.isArray(value.players) ||
+      value.players.length < 2 || value.players.length > 4) return false;
   if (value.path_version !== undefined && value.path_version !== PATH_VERSION) return false;
   if (value.state_version !== undefined && value.state_version !== STATE_VERSION) return false;
   if (!Number.isInteger(value.current_player) || (value.current_player as number) < 0 ||
@@ -37,6 +38,8 @@ function is_saved_state(value: unknown): value is GameState {
   if (value.winner !== null && (!Number.isInteger(value.winner) ||
       (value.winner as number) < 0 || (value.winner as number) >= value.players.length)) return false;
 
+  const player_count = value.players.length;
+  const seats = player_count === 2 ? [0, 2] : [0, 1, 2, 3].slice(0, player_count);
   const players_valid = value.players.every((player, index) =>
     is_record(player) &&
     player.index === index &&
@@ -49,6 +52,8 @@ function is_saved_state(value: unknown): value is GameState {
       is_record(piece) &&
       piece.id === `p${index}-${piece_index}` &&
       piece.player_index === index &&
+      (piece.seat_index === seats[index] ||
+        (player_count === 4 && piece.seat_index === undefined)) &&
       Number.isInteger(piece.progress) &&
       (piece.progress as number) >= (value.state_version === undefined ? -1 : 0) &&
       (piece.progress as number) <= (value.path_version === undefined ? 17 : HOME_INDEX),

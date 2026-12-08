@@ -21,7 +21,7 @@
 
     for (const player of game_store.state.players) {
       for (const piece of player.pieces) {
-        const coord = path_for_player(piece.player_index)[piece.progress];
+        const coord = path_for_player(piece.seat_index ?? piece.player_index)[piece.progress];
         const key = `${coord.row}-${coord.col}`;
         const list = by_cell.get(key) ?? [];
         list.push(piece.id);
@@ -32,7 +32,7 @@
     const result: PlacedPiece[] = [];
     for (const player of game_store.state.players) {
       for (const piece of player.pieces) {
-        const coord = path_for_player(piece.player_index)[piece.progress];
+        const coord = path_for_player(piece.seat_index ?? piece.player_index)[piece.progress];
         const key = `${coord.row}-${coord.col}`;
         const cell_pieces = by_cell.get(key) ?? [piece.id];
         result.push({
@@ -52,7 +52,7 @@
   const houses = $derived(game_store.state.players.map((player) => ({
     player_index: player.index,
     color: player.color,
-    coord: path_for_player(player.index)[0],
+    coord: path_for_player(player.pieces[0].seat_index ?? player.index)[0],
   })));
 
   let selected_start_piece = $state<string | null>(null);

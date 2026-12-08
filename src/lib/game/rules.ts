@@ -101,7 +101,7 @@ export function apply_action(state: GameState, action: Action): ActionResult {
     : action.kind === "move_pair" ? pair_for_piece(next, piece.id) : undefined;
   if (action.kind === "start_pair") next.pairs.push([piece.id, action.partner_id]);
   const target = action.target_progress;
-  const coord = path_for_player(piece.player_index)[target];
+  const coord = path_for_player(piece.seat_index ?? piece.player_index)[target];
   const captured = captured_on_landing(next, piece, coord, moving_pair);
 
   piece.progress = target;

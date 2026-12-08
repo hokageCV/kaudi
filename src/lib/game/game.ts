@@ -7,14 +7,19 @@ import { compute_valid_actions, apply_action, type Action } from "./rules";
 const STREAK_FORFEIT_LIMIT = 3;
 
 export function create_initial_state(player_count = 4): GameState {
+  if (!Number.isInteger(player_count) || player_count < 2 || player_count > 4) {
+    throw new Error("Kaudi needs 2–4 players");
+  }
+  const seats = player_count === 2 ? [0, 2] : [0, 1, 2, 3].slice(0, player_count);
   const players: Player[] = Array.from({ length: player_count }, (_, index) => ({
     index,
-    name: PLAYER_NAMES[index],
-    color: PLAYER_COLORS[index],
+    name: PLAYER_NAMES[seats[index]],
+    color: PLAYER_COLORS[seats[index]],
     has_captured: false,
     pieces: Array.from({ length: PIECES_PER_PLAYER }, (_, piece_i) => ({
       id: `p${index}-${piece_i}`,
       player_index: index,
+      seat_index: seats[index],
       progress: 0,
     })),
   }));

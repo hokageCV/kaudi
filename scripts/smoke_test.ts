@@ -8,8 +8,8 @@ import {
   select_roll,
 } from "../src/lib/game/game";
 
-function simulate_one_game(max_rolls = 20000): { rolls: number; winner: number | null } {
-  let state = create_initial_state();
+function simulate_one_game(player_count: number, max_rolls = 20000): { rolls: number; winner: number | null } {
+  let state = create_initial_state(player_count);
   let rolls = 0;
 
   while (state.winner === null && rolls < max_rolls) {
@@ -42,7 +42,7 @@ let max_rolls_seen = 0;
 let timeouts = 0;
 
 for (let i = 0; i < GAMES; i++) {
-  const result = simulate_one_game();
+  const result = simulate_one_game(2 + i % 3);
   if (result.winner !== null) {
     wins++;
     max_rolls_seen = Math.max(max_rolls_seen, result.rolls);

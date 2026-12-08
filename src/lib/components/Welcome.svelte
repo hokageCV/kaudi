@@ -15,7 +15,7 @@
   <div class="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-7 sm:px-10 lg:px-16">
     <header class="flex items-center justify-between border-b border-text/20 pb-5">
       <span class="font-serif text-xl tracking-[.15em]">KAUDI</span>
-      <span class="text-[.65rem] font-semibold uppercase tracking-[.25em] text-primary">Pass & play · Four players</span>
+      <span class="text-[.65rem] font-semibold uppercase tracking-[.25em] text-primary">Pass & play · 2–4 players</span>
     </header>
 
     <div class="grid flex-1 items-center gap-10 py-12 lg:grid-cols-[1fr_.9fr] lg:gap-16">
@@ -25,7 +25,7 @@
           Roll.<br /><span class="text-primary italic">Race.</span><br />Return.
         </h1>
         <p class="mt-8 max-w-md text-base leading-relaxed text-text/75 sm:text-lg">
-          Four homes, four cowrie shells, one winding road to the center.
+          Four cowrie shells, one winding road to the center.
           Gather around and make your move.
         </p>
 

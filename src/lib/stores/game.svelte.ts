@@ -83,14 +83,14 @@ function make_game_store() {
   }
 
   function start_game(players: { name: string; color: string }[]) {
-    if (players.length !== 4 ||
+    if (players.length < 2 || players.length > 4 ||
         players.some((player) => !player.name.trim() || player.name.trim().length > 20 ||
           !COLOR_CHOICES.includes(player.color as typeof COLOR_CHOICES[number])) ||
-        new Set(players.map((player) => player.name.trim().toLocaleLowerCase())).size !== 4 ||
-        new Set(players.map((player) => player.color)).size !== 4) {
-      throw new Error("four players with distinct names and colors are required");
+        new Set(players.map((player) => player.name.trim().toLocaleLowerCase())).size !== players.length ||
+        new Set(players.map((player) => player.color)).size !== players.length) {
+      throw new Error("2–4 players with distinct names and colors are required");
     }
-    const next = create_initial_state();
+    const next = create_initial_state(players.length);
     for (let index = 0; index < players.length; index++) {
       next.players[index].name = players[index].name.trim();
       next.players[index].color = players[index].color;

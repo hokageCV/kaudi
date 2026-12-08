@@ -8,10 +8,34 @@ import {
   select_roll,
   can_roll,
 } from "../src/lib/game/game";
-import { advance_progress } from "../src/lib/game/movement";
+import { advance_progress, coord_for_piece } from "../src/lib/game/movement";
 import { roll_shells } from "../src/lib/game/shells";
 import { path_for_player } from "../src/lib/game/path";
 import { HOME_INDEX } from "../src/lib/game/constants";
+
+test("two players start opposite and alternate turns", () => {
+  const state = create_initial_state(2);
+  assert.deepEqual(state.players.map((player) => coord_for_piece(player.pieces[0])), [
+    { row: 0, col: 2 },
+    { row: 4, col: 2 },
+  ]);
+  state.shell_value = 2;
+  const second_turn = play_action(state, { kind: "move", piece_id: "p0-0", target_progress: 2 }).state;
+  assert.equal(second_turn.current_player, 1);
+  second_turn.shell_value = 1;
+  const first_turn = play_action(second_turn, { kind: "move", piece_id: "p1-0", target_progress: 1 }).state;
+  assert.equal(first_turn.current_player, 0);
+  assert.deepEqual(coord_for_piece(first_turn.players[1].pieces[0]), path_for_player(2)[1]);
+});
+
+test("three players use top, left, and bottom houses", () => {
+  const state = create_initial_state(3);
+  assert.deepEqual(state.players.map((player) => coord_for_piece(player.pieces[0])), [
+    { row: 0, col: 2 },
+    { row: 2, col: 0 },
+    { row: 4, col: 2 },
+  ]);
+});
 
 test("all rolls move pieces directly from their starting house", () => {
   for (const value of [1, 2, 3, 4, 8]) {
