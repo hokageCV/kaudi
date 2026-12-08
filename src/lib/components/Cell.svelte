@@ -4,18 +4,21 @@
 
   interface Props {
     kind: CellKind;
+    active?: boolean;
     children?: Snippet;
   }
 
-  let { kind, children }: Props = $props();
+  let { kind, active = false, children }: Props = $props();
 </script>
 
 <div
-  class="aspect-square flex items-center justify-center rounded-md border border-text/10 {kind ===
+  class="aspect-square flex items-center justify-center rounded-md border {active
+    ? 'border-[3px] border-text shadow-md'
+    : 'border-text/10'} {kind ===
     'empty'
     ? 'bg-background'
     : kind === 'safe'
-      ? 'bg-secondary/30'
+      ? active ? 'bg-secondary/50' : 'bg-secondary/30'
       : 'bg-primary/20'}"
 >
   {#if children}

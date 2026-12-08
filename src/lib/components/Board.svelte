@@ -49,6 +49,8 @@
     return result;
   });
 
+  const active_house = $derived(path_for_player(game_store.state.current_player)[0]);
+
   function can_act(piece_id: string): boolean {
     const pair = pair_for_piece(game_store.state, piece_id);
     return game_store.can_split(piece_id) ||
@@ -71,10 +73,13 @@
     <div class="absolute inset-0 grid grid-cols-5 grid-rows-5">
       {#each BOARD_GRID as row_cells, row (row)}
         {#each row_cells as kind, col (col)}
-          <Cell {kind} />
+          <Cell {kind} active={game_store.state.winner === null && row === active_house.row && col === active_house.col} />
         {/each}
       {/each}
     </div>
+    <span class="sr-only" aria-live="polite">
+      {game_store.state.players[game_store.state.current_player].name}'s turn
+    </span>
 
     <div class="absolute inset-0">
       {#each placed_pieces as p (p.piece_id)}
