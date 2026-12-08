@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
+    "test": "tsx --test scripts/*.test.ts",
     "smoke-test": "tsx scripts/smoke_test.ts"
   },
   "devDependencies": {

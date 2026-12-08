@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { create_initial_state, resume_game } from "../src/lib/game/game";
+import { load_state, save_state } from "../src/lib/game/storage";
+
+const values = new Map<string, string>();
+Object.defineProperty(globalThis, "localStorage", {
+  value: {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key),
+  },
+  configurable: true,
+});
+
+test("a saved roll restores its available moves", () => {
+  values.clear();
+  const state = create_initial_state();
+  state.shell_value = 4;
+  save_state(state);
+
+  const restored = load_state();
+  assert.ok(restored);
+  const resumed = resume_game(restored);
+  assert.equal(resumed.state.current_player, 0);
+  assert.equal(resumed.actions.length, 4);
+  assert.ok(resumed.actions.every((action) => action.kind === "enter"));
+});
+
+test("a saved roll with no moves passes the turn", () => {
+  const state = create_initial_state();
+  state.shell_value = 2;
+  const resumed = resume_game(state);
+  assert.equal(resumed.state.current_player, 1);
+  assert.equal(resumed.state.shell_value, null);
+  assert.deepEqual(resumed.actions, []);
+});
+
+test("invalid and outdated saves are ignored", () => {
+  values.clear();
+  values.set("kaudi-save", "{bad json");
+  assert.equal(load_state(), null);
+
+  values.set("kaudi-save", JSON.stringify({ ...create_initial_state(), players: [] }));
+  assert.equal(load_state(), null);
+
+  const state = create_initial_state();
+  state.players[0].pieces[0].progress = 99;
+  save_state(state);
+  assert.equal(load_state(), null);
+});

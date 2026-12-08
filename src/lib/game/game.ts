@@ -71,6 +71,15 @@ export function get_valid_actions(state: GameState): Action[] {
   return compute_valid_actions(state);
 }
 
+/** Restore the action choices for a saved roll, or pass an unusable roll. */
+export function resume_game(state: GameState): { state: GameState; actions: Action[] } {
+  const actions = get_valid_actions(state);
+  if (state.shell_value !== null && actions.length === 0) {
+    return { state: skip_empty_roll(state), actions: [] };
+  }
+  return { state, actions };
+}
+
 export interface TurnEvent {
   state: GameState;
   captured_player_index: number | null;

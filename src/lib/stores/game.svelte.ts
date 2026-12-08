@@ -4,14 +4,16 @@ import {
   get_valid_actions,
   play_action,
   skip_empty_roll,
+  resume_game,
 } from "../game/game";
 import { save_state, load_state, clear_state } from "../game/storage";
 import type { Action } from "../game/rules";
 import type { GameState } from "../game/types";
 
 function make_game_store() {
-  let state = $state<GameState>(load_state() ?? create_initial_state());
-  let valid_actions = $state<Action[]>([]);
+  const resumed = resume_game(load_state() ?? create_initial_state());
+  let state = $state<GameState>(resumed.state);
+  let valid_actions = $state<Action[]>(resumed.actions);
   let no_moves_last_roll = $state(false);
   let last_message = $state("");
 
