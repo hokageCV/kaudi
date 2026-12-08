@@ -8,6 +8,7 @@
   const roll_available = $derived(can_roll(game_state));
   let is_rolling = $state(false);
   let roll_timeout: ReturnType<typeof setTimeout> | undefined;
+  let restart_dialog: HTMLDialogElement;
 
   function handle_roll_click() {
     if (!roll_available || is_rolling) return;
@@ -24,7 +25,7 @@
   }
 
   function handle_restart() {
-    if (!window.confirm("Restart the game? Your current progress will be lost.")) return;
+    restart_dialog.close();
     clearTimeout(roll_timeout);
     roll_timeout = undefined;
     is_rolling = false;
@@ -82,8 +83,42 @@
   <button
     type="button"
     class="text-xs underline text-text/60"
-    onclick={handle_restart}
+    onclick={() => restart_dialog.showModal()}
   >
     Restart game
   </button>
 </div>
+
+<dialog
+  bind:this={restart_dialog}
+  aria-labelledby="restart-title"
+  aria-describedby="restart-description"
+  class="m-auto w-[min(22rem,calc(100%-2rem))] rounded-xl border border-text/15 bg-background p-6 text-text shadow-2xl"
+>
+  <h2 id="restart-title" class="text-lg font-semibold">Restart game?</h2>
+  <p id="restart-description" class="mt-2 text-sm text-text/75">
+    Your current progress will be lost. This cannot be undone.
+  </p>
+  <div class="mt-6 flex justify-end gap-3">
+    <button
+      type="button"
+      class="min-h-11 rounded-md border border-text/20 px-4 text-sm hover:bg-text/5 focus-visible:outline-2 focus-visible:outline-primary"
+      onclick={() => restart_dialog.close()}
+    >
+      Keep playing
+    </button>
+    <button
+      type="button"
+      class="min-h-11 rounded-md bg-primary px-4 text-sm text-background hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      onclick={handle_restart}
+    >
+      Restart
+    </button>
+  </div>
+</dialog>
+
+<style>
+  dialog::backdrop {
+    background: rgb(21 10 6 / 55%);
+  }
+</style>
