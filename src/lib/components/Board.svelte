@@ -101,6 +101,18 @@
 </script>
 
 <div class="w-full max-w-md mx-auto p-2 bg-background rounded-lg">
+  <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Players">
+    {#each game_store.state.players as player (player.index)}
+      {@const active = game_store.state.winner === null && player.index === game_store.state.current_player}
+      <div
+        class="flex min-w-0 items-center gap-2 rounded-lg border px-2 py-2 text-sm {active ? 'border-primary bg-primary/10 font-semibold shadow-sm' : 'border-text/15 text-text/70'}"
+        aria-current={active ? "true" : undefined}
+      >
+        <span class="h-3 w-3 shrink-0 rounded-full border border-text/20" style:background-color={player.color} aria-hidden="true"></span>
+        <span class="min-w-0 truncate" title={player.name}>{player.name}</span>
+      </div>
+    {/each}
+  </div>
   <div class="relative w-full aspect-square">
     <div class="absolute inset-0 grid grid-cols-5 grid-rows-5">
       {#each BOARD_GRID as row_cells, row (row)}

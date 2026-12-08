@@ -56,7 +56,7 @@
     {/if}
   </div>
 
-  {#if game_state.shell_value !== null && game_state.winner === null}
+  {#if game_state.shell_value !== null && game_state.banked_rolls.length > 0 && game_state.winner === null}
     <div class="flex flex-wrap items-center justify-center gap-2 text-sm" aria-label="Pending rolls">
       <span>Pending:</span>
       <button type="button" class="rounded-full border-2 border-primary bg-primary/15 px-3 py-1 min-h-9"
