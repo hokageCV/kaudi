@@ -55,19 +55,52 @@
     coord: path_for_player(player.index)[0],
   })));
 
+  let selected_start_piece = $state<string | null>(null);
+  let pairing = $state(false);
+
+  $effect(() => {
+    game_store.state.current_player;
+    game_store.state.shell_value;
+    selected_start_piece = null;
+    pairing = false;
+  });
+
+  const starting_pair_actions = $derived(
+    game_store.valid_actions.filter((action) => action.kind === "start_pair"),
+  );
+
   function can_act(piece_id: string): boolean {
     const pair = pair_for_piece(game_store.state, piece_id);
+    if (pairing) return starting_pair_actions.some((action) =>
+      action.piece_id === piece_id || action.partner_id === piece_id);
     return game_store.can_split(piece_id) ||
-      game_store.valid_actions.some((a) => a.piece_id === (pair?.[0] ?? piece_id));
+      game_store.valid_actions.some((action) =>
+        action.kind !== "start_pair" && action.piece_id === (pair?.[0] ?? piece_id));
   }
 
   function handle_click(piece_id: string) {
+    if (pairing) {
+      if (selected_start_piece === piece_id) {
+        selected_start_piece = null;
+      } else if (selected_start_piece) {
+        const action = starting_pair_actions.find((action) =>
+          (action.piece_id === selected_start_piece && action.partner_id === piece_id) ||
+          (action.piece_id === piece_id && action.partner_id === selected_start_piece));
+        if (action) game_store.choose(action);
+        selected_start_piece = null;
+        pairing = false;
+      } else {
+        selected_start_piece = piece_id;
+      }
+      return;
+    }
     if (game_store.can_split(piece_id)) {
       game_store.split(piece_id);
       return;
     }
     const pair = pair_for_piece(game_store.state, piece_id);
-    const action = game_store.valid_actions.find((a) => a.piece_id === (pair?.[0] ?? piece_id));
+    const action = game_store.valid_actions.find((a) =>
+      a.kind !== "start_pair" && a.piece_id === (pair?.[0] ?? piece_id));
     if (action) game_store.choose(action);
   }
 </script>
@@ -113,7 +146,8 @@
               color={p.color}
               paired={paired}
               highlighted={can_act(p.piece_id)}
-              label="{game_store.can_split(p.piece_id) ? 'Split pair' : paired ? 'Move pair' : 'Move'} — {game_store.state.players[p.player_index].name} piece {Number(p.piece_id.split('-')[1]) + 1}"
+              selected={selected_start_piece === p.piece_id}
+              label="{pairing && can_act(p.piece_id) ? selected_start_piece === p.piece_id ? 'Cancel pair selection' : 'Select for pair' : game_store.can_split(p.piece_id) ? 'Split pair' : paired ? 'Move pair' : 'Move'} — {game_store.state.players[p.player_index].name} piece {Number(p.piece_id.split('-')[1]) + 1}"
               onclick={() => handle_click(p.piece_id)}
             />
           </div>
@@ -121,4 +155,22 @@
       {/each}
     </div>
   </div>
+  {#if starting_pair_actions.length > 0}
+    <button
+      type="button"
+      class="mt-2 block mx-auto rounded-md px-3 py-2 text-sm bg-secondary/30 hover:bg-secondary/50"
+      aria-pressed={pairing}
+      onclick={() => {
+        pairing = !pairing;
+        selected_start_piece = null;
+      }}
+    >
+      {pairing ? "Cancel pair move" : "Move two as a pair"}
+    </button>
+    {#if pairing}
+      <p class="mt-1 text-center text-sm text-text/75">
+        {selected_start_piece ? "Select the second piece on your house." : "Select two pieces on your house."}
+      </p>
+    {/if}
+  {/if}
 </div>

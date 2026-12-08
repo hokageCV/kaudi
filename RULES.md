@@ -26,6 +26,9 @@ Chowka Bara variants may use different starting, capture, and finish rules.
   piece can share that square without joining the pair. A pair moves
   together only on even rolls, travelling half the rolled number of
   squares (2 → 1, 4 → 2, 8 → 4). It cannot move on an odd roll.
+- After an even roll, you may select two unpaired pieces on your starting
+  house to form a pair and move them together on that roll. A roll of 4
+  moves both pieces 2 squares.
 - Only an opposing pair can capture a pair. A single can share a non-house
   square with an opposing pair without capturing it, then move away on a
   later turn. A moving pair can capture both opposing singles and pairs;

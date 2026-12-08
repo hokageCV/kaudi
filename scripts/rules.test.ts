@@ -17,7 +17,7 @@ test("all rolls move pieces directly from their starting house", () => {
   for (const value of [1, 2, 3, 4, 8]) {
     const state = create_initial_state();
     state.shell_value = value;
-    assert.equal(get_valid_actions(state).length, 4);
+    assert.equal(get_valid_actions(state).filter((action) => action.kind === "move").length, 4);
     const next = play_action(state, {
       kind: "move", piece_id: "p0-0", target_progress: value,
     }).state;
@@ -30,7 +30,7 @@ test("all rolls move pieces directly from their starting house", () => {
 test("a normal roll moves a piece at the starting house and passes the turn", () => {
   const state = create_initial_state();
   state.shell_value = 2;
-  assert.deepEqual(get_valid_actions(state), state.players[0].pieces.map((piece) => ({
+  assert.deepEqual(get_valid_actions(state).filter((action) => action.kind === "move"), state.players[0].pieces.map((piece) => ({
     kind: "move", piece_id: piece.id, target_progress: 2,
   })));
   const next = play_action(state, {
@@ -115,6 +115,55 @@ test("pairs only move on even rolls, advancing half the value", () => {
   assert.equal(next.players[0].pieces[0].progress, 2);
   assert.equal(next.players[0].pieces[1].progress, 2);
   assert.deepEqual(next.pairs, [["p0-0", "p0-1"]]);
+});
+
+test("an even roll can move two starting pieces as a newly formed pair", () => {
+  const state = create_initial_state();
+  assert.deepEqual(get_valid_actions(state), []);
+  state.shell_value = 4;
+  const actions = get_valid_actions(state).filter((action) => action.kind === "start_pair");
+  assert.equal(actions.length, 6);
+  assert.ok(actions.every((action) => action.target_progress === 2));
+  assert.throws(() => play_action(state, {
+    kind: "start_pair", piece_id: "p0-0", partner_id: "p0-0", target_progress: 2,
+  }), /invalid action/);
+  assert.throws(() => play_action(state, {
+    kind: "start_pair", piece_id: "p0-0", partner_id: "p1-0", target_progress: 2,
+  }), /invalid action/);
+  assert.throws(() => play_action(state, {
+    kind: "start_pair", piece_id: "p0-0", partner_id: "p0-1", target_progress: 4,
+  }), /invalid action/);
+
+  const moved = play_action(state, actions[0]).state;
+  assert.deepEqual(moved.pairs, [["p0-0", "p0-1"]]);
+  assert.deepEqual(state.pairs, []);
+  assert.equal(moved.players[0].pieces[0].progress, 2);
+  assert.equal(moved.players[0].pieces[1].progress, 2);
+  assert.equal(moved.current_player, 0);
+});
+
+test("odd rolls cannot start a pair, and fewer than two pieces at start cannot either", () => {
+  const state = create_initial_state();
+  state.shell_value = 3;
+  assert.equal(get_valid_actions(state).some((action) => action.kind === "start_pair"), false);
+  state.shell_value = 2;
+  for (const piece of state.players[0].pieces.slice(1)) piece.progress = 1;
+  assert.equal(get_valid_actions(state).some((action) => action.kind === "start_pair"), false);
+});
+
+test("a newly formed pair captures an opposing pair on its first move", () => {
+  const state = create_initial_state();
+  state.shell_value = 4;
+  state.players[1].pieces[0].progress = 14; // top's outer square 2
+  state.players[1].pieces[1].progress = 14;
+  state.pairs.push(["p1-0", "p1-1"]);
+  const result = play_action(state, {
+    kind: "start_pair", piece_id: "p0-0", partner_id: "p0-1", target_progress: 2,
+  });
+  assert.equal(result.captured_count, 2);
+  assert.deepEqual(result.state.pairs, [["p0-0", "p0-1"]]);
+  assert.equal(result.state.players[1].pieces[0].progress, 0);
+  assert.equal(result.state.players[1].pieces[1].progress, 0);
 });
 
 test("a third piece can share a pair's square without joining it", () => {

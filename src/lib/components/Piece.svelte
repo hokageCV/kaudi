@@ -3,11 +3,12 @@
     color: string;
     paired?: boolean;
     highlighted?: boolean;
+    selected?: boolean;
     label: string;
     onclick?: () => void;
   }
 
-  let { color, paired = false, highlighted = false, label, onclick }: Props = $props();
+  let { color, paired = false, highlighted = false, selected = false, label, onclick }: Props = $props();
 </script>
 
 <button
@@ -29,6 +30,8 @@
     class="relative block w-full h-full rounded-full border-2 border-text/20 shadow-sm"
     class:ring-2={paired}
     class:ring-text={paired}
+    class:ring-4={selected}
+    class:ring-amber-500={selected}
     style:background-color={color}
   ></span>
   {#if highlighted}

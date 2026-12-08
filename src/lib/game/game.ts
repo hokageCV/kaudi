@@ -113,7 +113,9 @@ export function play_action(state: GameState, action: Action): TurnEvent {
   if (!get_valid_actions(state).some((valid) =>
     valid.kind === action.kind &&
     valid.piece_id === action.piece_id &&
-    valid.target_progress === action.target_progress
+    valid.target_progress === action.target_progress &&
+    (valid.kind !== "start_pair" || (action.kind === "start_pair" &&
+      valid.partner_id === action.partner_id))
   )) {
     throw new Error("invalid action for the current roll");
   }

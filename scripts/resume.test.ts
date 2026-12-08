@@ -24,9 +24,21 @@ test("a saved roll restores its available moves", () => {
   assert.ok(restored);
   const resumed = resume_game(restored);
   assert.equal(resumed.state.current_player, 0);
-  assert.equal(resumed.actions.length, 4);
+  assert.equal(resumed.actions.length, 4); // 3 is odd: no pair move
   assert.ok(resumed.actions.every((action) =>
     action.kind === "move" && action.target_progress === 3));
+});
+
+test("an even saved roll restores the option to start a pair", () => {
+  values.clear();
+  const state = create_initial_state();
+  state.shell_value = 4;
+  save_state(state);
+  const restored = load_state();
+  assert.ok(restored);
+  assert.deepEqual(restored.pairs, []);
+  assert.equal(resume_game(restored).actions.filter((action) =>
+    action.kind === "start_pair" && action.target_progress === 2).length, 6);
 });
 
 test("a saved roll with no moves passes the turn", () => {

@@ -9,7 +9,9 @@ import {
 import { grants_extra_turn } from "./shells";
 import { HOME_INDEX } from "./constants";
 
-export type Action = { kind: "move" | "move_pair"; piece_id: string; target_progress: number };
+export type Action =
+  | { kind: "move" | "move_pair"; piece_id: string; target_progress: number }
+  | { kind: "start_pair"; piece_id: string; partner_id: string; target_progress: number };
 
 export function pair_for_piece(state: GameState, piece_id: string): [string, string] | undefined {
   return state.pairs.find((pair) => pair.includes(piece_id));
@@ -64,6 +66,21 @@ export function compute_valid_actions(state: GameState): Action[] {
     });
   }
 
+  if (value % 2 === 0) {
+    const available = player.pieces.filter((piece) =>
+      piece.progress === 0 && !pair_for_piece(state, piece.id));
+    for (let i = 0; i < available.length; i++) {
+      for (let j = i + 1; j < available.length; j++) {
+        actions.push({
+          kind: "start_pair",
+          piece_id: available[i].id,
+          partner_id: available[j].id,
+          target_progress: value / 2,
+        });
+      }
+    }
+  }
+
   return actions;
 }
 
@@ -79,9 +96,10 @@ export function apply_action(state: GameState, action: Action): ActionResult {
   const next: GameState = structuredClone(state);
   const piece = find_piece(next, action.piece_id);
   const player = next.players[piece.player_index];
-  const moving_pair = action.kind === "move_pair"
-    ? pair_for_piece(next, piece.id)
-    : undefined;
+  const moving_pair: [string, string] | undefined = action.kind === "start_pair"
+    ? [piece.id, action.partner_id]
+    : action.kind === "move_pair" ? pair_for_piece(next, piece.id) : undefined;
+  if (action.kind === "start_pair") next.pairs.push([piece.id, action.partner_id]);
   const target = action.target_progress;
   const coord = path_for_player(piece.player_index)[target];
   const captured = captured_on_landing(next, piece, coord, moving_pair);
