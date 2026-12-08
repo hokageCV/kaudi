@@ -11,6 +11,7 @@ import { save_state, load_state, clear_state } from "../game/storage";
 import { COLOR_CHOICES } from "../game/constants";
 import type { Action } from "../game/rules";
 import type { GameState } from "../game/types";
+import { play_sound } from "../game/sounds";
 
 function make_game_store() {
   const saved = load_state();
@@ -31,6 +32,7 @@ function make_game_store() {
 
     if (rolled.shell_value === null) {
       // forfeited via three-in-a-row
+      play_sound("forfeit");
       state = rolled;
       valid_actions = [];
       last_message = `${state.players[roller_index].name} rolled Chowka/Ashta 3 times — turn forfeited.`;
@@ -61,13 +63,17 @@ function make_game_store() {
 
     const actor_name = state.players[actor_index].name;
     if (state.winner !== null) {
+      play_sound("win");
       last_message = `${actor_name} wins!`;
     } else if (result.captured_player_index !== null) {
+      play_sound("capture");
       const victim_name = state.players[result.captured_player_index].name;
       last_message = `${actor_name} captured ${victim_name}'s ${result.captured_count === 1 ? "piece" : `${result.captured_count} pieces`} — extra turn!`;
     } else if (result.reached_home) {
+      play_sound("home");
       last_message = `${actor_name} brought a piece home — extra turn!`;
     } else {
+      play_sound("move");
       last_message = "";
     }
     save_state(state);

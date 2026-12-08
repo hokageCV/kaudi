@@ -3,6 +3,7 @@
   import Cowrie from "./Cowrie.svelte";
   import { can_roll } from "../game/game";
   import { game_store } from "../stores/game.svelte";
+  import { play_sound } from "../game/sounds";
 
   interface Props {
     onrestart: () => void;
@@ -17,6 +18,7 @@
 
   function handle_roll_click() {
     if (!roll_available || is_rolling) return;
+    play_sound("roll");
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       game_store.roll();
       return;

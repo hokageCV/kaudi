@@ -5,8 +5,10 @@
   import Shells from "./lib/components/Shells.svelte";
   import WinDialog from "./lib/components/WinDialog.svelte";
   import { game_store } from "./lib/stores/game.svelte";
+  import { set_sounds_enabled, sounds_enabled } from "./lib/game/sounds";
 
   let page = $state<"welcome" | "setup" | "game">("welcome");
+  let sound_on = $state(sounds_enabled());
 
   function start_game(players: { name: string; color: string }[]) {
     game_store.start_game(players);
@@ -28,7 +30,21 @@
   />
 {:else}
   <main class="min-h-screen flex flex-col items-center gap-3 p-3 sm:gap-4 sm:p-4 bg-background">
-  <h1 class="text-lg sm:text-xl font-semibold text-text">Kaudi</h1>
+  <header class="flex w-full max-w-md items-center justify-between">
+    <h1 class="text-lg sm:text-xl font-semibold text-text">Kaudi</h1>
+    <button
+      type="button"
+      class="min-h-10 rounded-md border border-text/15 px-3 text-sm text-text/75 hover:bg-secondary/40 focus-visible:outline-2 focus-visible:outline-primary"
+      aria-pressed={sound_on}
+      aria-label={sound_on ? "Mute game sounds" : "Enable game sounds"}
+      onclick={() => {
+        sound_on = !sound_on;
+        set_sounds_enabled(sound_on);
+      }}
+    >
+      {sound_on ? "Sound on" : "Sound off"}
+    </button>
+  </header>
 
   <Board />
 
