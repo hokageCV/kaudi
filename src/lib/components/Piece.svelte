@@ -22,7 +22,7 @@
 >
   {#if highlighted}
     <span
-      class="absolute -inset-1 rounded-full bg-amber-300/80 blur-[5px] motion-safe:animate-pulse"
+      class="absolute -inset-1 rounded-full bg-amber-300/80 blur-[5px]"
       aria-hidden="true"
     ></span>
   {/if}
@@ -45,6 +45,12 @@
       {/each}
     </span>
   </span>
+  {#if highlighted}
+    <span
+      class="absolute z-10 w-2 h-2 rounded-full border border-text bg-white shadow-[0_0_0_1px_#facc15]"
+      aria-hidden="true"
+    ></span>
+  {/if}
 </button>
 
 <style>
