@@ -1,6 +1,6 @@
 import type { CellKind } from "./types";
 
-// Row 0 = top, Col 0 = left. Matches plan.md's board array.
+// Row 0 = top, Col 0 = left.
 export const BOARD_GRID: CellKind[][] = [
   ["empty", "empty", "safe", "empty", "empty"],
   ["empty", "empty", "empty", "empty", "empty"],

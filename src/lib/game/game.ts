@@ -45,7 +45,7 @@ function advance_or_continue(state: GameState): GameState {
 
 /**
  * Rolls the shells for the current player. Handles the three-in-a-row
- * Chowka/Ashta forfeit (rules.md): if triggered, the turn is forfeited and
+ * Chowka/Ashta forfeit (RULES.md): if triggered, the turn is forfeited and
  * passed on immediately, with shell_value left null.
  */
 export function roll_for_current_player(state: GameState): GameState {
@@ -88,6 +88,14 @@ export interface TurnEvent {
 
 /** Applies the chosen action and progresses the turn (extra turn or next player). */
 export function play_action(state: GameState, action: Action): TurnEvent {
+  if (!get_valid_actions(state).some((valid) =>
+    valid.kind === action.kind &&
+    valid.piece_id === action.piece_id &&
+    (valid.kind === "enter" || (action.kind === "move" &&
+      valid.target_progress === action.target_progress))
+  )) {
+    throw new Error("invalid action for the current roll");
+  }
   const result = apply_action(state, action);
   if (result.state.winner !== null) {
     return {

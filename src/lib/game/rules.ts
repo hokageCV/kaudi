@@ -33,7 +33,7 @@ function landing_result(
 
   if (is_safe_coord(coord)) return { result: "clear" }; // opponents coexist, no capture
 
-  // Non-safe cell occupied by opponent(s). Per rules.md Option A, a stack of
+  // Non-safe cell occupied by opponent(s). A stack of
   // 2+ is uncapturable; a lone piece is captured.
   if (occupants.length >= 2) return { result: "blocked" };
   return { result: "capture", captured: occupants[0] };

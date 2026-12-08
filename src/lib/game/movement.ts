@@ -35,7 +35,7 @@ export function pieces_at_coord(state: GameState, coord: GridCoord): Piece[] {
  * separate action, see rules.ts.
  *
  * Gating: a player can't turn into the home stretch (progress 16-17) until
- * they've captured at least one opponent piece (rules.md). Until then, a
+   * they've captured at least one opponent piece (RULES.md). Until then, a
  * piece that would overshoot into the home stretch keeps circling the outer
  * loop instead (wraps modulo 16).
  */

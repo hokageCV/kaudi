@@ -1,5 +1,5 @@
 // 4 cowrie shells, each independently mouth-up (1) or mouth-down (0), p = 0.5.
-// Count of mouth-up shells maps to a game value. See rules.md for the full table.
+// Count of mouth-up shells maps to a game value. See RULES.md.
 
 const SHELL_COUNT = 4;
 

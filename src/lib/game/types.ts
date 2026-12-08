@@ -16,7 +16,7 @@ export interface Player {
   name: string;
   color: string;
   pieces: Piece[]; // always 4
-  has_captured: boolean; // gates entry to the inner path, see rules.md
+  has_captured: boolean; // gates entry to the inner path, see RULES.md
 }
 
 export interface GameState {
