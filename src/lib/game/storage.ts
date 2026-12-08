@@ -101,6 +101,12 @@ function migrate_start(state: GameState): void {
   state.state_version = STATE_VERSION;
 }
 
+function detach_pairs_on_houses(state: GameState): void {
+  const pieces = new Map(state.players.flatMap((player) => player.pieces).map((piece) => [piece.id, piece]));
+  state.pairs = state.pairs.filter(([first_id]) =>
+    !is_house_coord(coord_for_piece(pieces.get(first_id)!)));
+}
+
 export function save_state(state: GameState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -118,6 +124,7 @@ export function load_state(): GameState | null {
     migrate_path(parsed);
     restore_legacy_pairs(parsed);
     migrate_start(parsed);
+    detach_pairs_on_houses(parsed);
     return parsed;
   } catch {
     return null;

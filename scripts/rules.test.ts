@@ -5,8 +5,6 @@ import {
   get_valid_actions,
   play_action,
   roll_for_current_player,
-  can_split_pair,
-  split_pair,
 } from "../src/lib/game/game";
 import { advance_progress } from "../src/lib/game/movement";
 import { roll_shells } from "../src/lib/game/shells";
@@ -230,25 +228,40 @@ test("a pair can capture a single and both partners finish together", () => {
   assert.deepEqual(home.state.pairs, []);
 });
 
-test("a pair can split for free at any house, but not elsewhere or after rolling", () => {
-  const state = create_initial_state();
-  state.players[0].pieces[0].progress = 4; // another player's house
-  state.players[0].pieces[1].progress = 4;
-  state.pairs.push(["p0-0", "p0-1"]);
-  assert.equal(can_split_pair(state, "p0-1"), true);
-  const split = split_pair(state, "p0-1");
-  assert.deepEqual(split.pairs, []);
-  assert.equal(split.current_player, 0);
-  assert.equal(split.shell_value, null);
-  assert.deepEqual(state.pairs, [["p0-0", "p0-1"]]);
+test("a pair detaches immediately on any marked house", () => {
+  for (const [progress, value, target] of [
+    [3, 2, 4],  // left house
+    [7, 2, 8],  // bottom house
+    [11, 2, 12], // right house
+    [15, 2, 0], // own house after an outer lap
+  ]) {
+    const state = create_initial_state();
+    state.players[0].pieces[0].progress = progress;
+    state.players[0].pieces[1].progress = progress;
+    state.pairs.push(["p0-0", "p0-1"]);
+    state.shell_value = value;
+    const next = play_action(state, {
+      kind: "move_pair", piece_id: "p0-0", target_progress: target,
+    }).state;
+    assert.deepEqual(next.pairs, []);
+    assert.equal(next.players[0].pieces[0].progress, target);
+    assert.equal(next.players[0].pieces[1].progress, target);
+    next.current_player = 0;
+    next.shell_value = 3;
+    assert.ok(get_valid_actions(next).some((action) =>
+      action.kind === "move" && action.piece_id === "p0-0"));
+  }
+});
 
-  state.shell_value = 2;
-  assert.equal(can_split_pair(state, "p0-0"), false);
-  assert.throws(() => split_pair(state, "p0-0"), /cannot split/);
-  state.shell_value = null;
-  state.players[0].pieces[0].progress = 1;
-  state.players[0].pieces[1].progress = 1;
-  assert.equal(can_split_pair(state, "p0-0"), false);
+test("a pair started on an 8 detaches on the next player's house", () => {
+  const state = create_initial_state();
+  state.shell_value = 8;
+  const next = play_action(state, {
+    kind: "start_pair", piece_id: "p0-0", partner_id: "p0-1", target_progress: 4,
+  }).state;
+  assert.deepEqual(next.pairs, []);
+  assert.equal(next.players[0].pieces[0].progress, 4);
+  assert.equal(next.players[0].pieces[1].progress, 4);
 });
 
 test("each player circles the inner box and enters the center from their own side", () => {

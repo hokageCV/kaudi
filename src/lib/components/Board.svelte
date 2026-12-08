@@ -73,8 +73,7 @@
     const pair = pair_for_piece(game_store.state, piece_id);
     if (pairing) return starting_pair_actions.some((action) =>
       action.piece_id === piece_id || action.partner_id === piece_id);
-    return game_store.can_split(piece_id) ||
-      game_store.valid_actions.some((action) =>
+    return game_store.valid_actions.some((action) =>
         action.kind !== "start_pair" && action.piece_id === (pair?.[0] ?? piece_id));
   }
 
@@ -92,10 +91,6 @@
       } else {
         selected_start_piece = piece_id;
       }
-      return;
-    }
-    if (game_store.can_split(piece_id)) {
-      game_store.split(piece_id);
       return;
     }
     const pair = pair_for_piece(game_store.state, piece_id);
@@ -147,7 +142,7 @@
               paired={paired}
               highlighted={can_act(p.piece_id)}
               selected={selected_start_piece === p.piece_id}
-              label="{pairing && can_act(p.piece_id) ? selected_start_piece === p.piece_id ? 'Cancel pair selection' : 'Select for pair' : game_store.can_split(p.piece_id) ? 'Split pair' : paired ? 'Move pair' : 'Move'} — {game_store.state.players[p.player_index].name} piece {Number(p.piece_id.split('-')[1]) + 1}"
+              label="{pairing && can_act(p.piece_id) ? selected_start_piece === p.piece_id ? 'Cancel pair selection' : 'Select for pair' : paired ? 'Move pair' : 'Move'} — {game_store.state.players[p.player_index].name} piece {Number(p.piece_id.split('-')[1]) + 1}"
               onclick={() => handle_click(p.piece_id)}
             />
           </div>

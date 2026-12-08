@@ -77,6 +77,20 @@ test("existing saves restore pairs from pieces already sharing a non-house squar
   assert.deepEqual(load_state()?.pairs, [["p0-0", "p0-1"]]);
 });
 
+test("saved pairs already on a house detach when loaded", () => {
+  values.clear();
+  const state = create_initial_state();
+  state.players[0].pieces[0].progress = 4;
+  state.players[0].pieces[1].progress = 4;
+  state.pairs = [["p0-0", "p0-1"]];
+  save_state(state);
+  const restored = load_state();
+  assert.ok(restored);
+  assert.deepEqual(restored.pairs, []);
+  assert.equal(restored.players[0].pieces[0].progress, 4);
+  assert.equal(restored.players[0].pieces[1].progress, 4);
+});
+
 test("impossible saved pairs are rejected", () => {
   values.clear();
   const state = create_initial_state();

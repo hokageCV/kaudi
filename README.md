@@ -5,13 +5,13 @@ or network connection are needed after the site loads.
 
 ## Play
 
-Pass the device to the player named at the top. Roll the shells, then select
-one of the highlighted pieces on the board. Pieces start on their home
-squares and can move immediately on any roll. Two pieces meeting outside a
-house form a pair: it moves on even rolls at half speed and can be captured
-only by another pair. Captures
-unlock the path to the center. The first player to bring all four pieces home
-wins. See [RULES.md](RULES.md) for this game's complete variant rules.
+Pass the device to the player whose house is highlighted. Roll the shells,
+then select one of the highlighted pieces on the board. Pieces start on their
+home squares and can move immediately on any roll. Two pieces meeting outside
+a house form a pair: it moves on even rolls at half speed, can be captured
+only by another pair, and separates on landing on any house. Captures unlock
+the path to the center. The first player to bring all four pieces home wins.
+See [RULES.md](RULES.md) for this game's complete variant rules.
 
 Progress is saved in this browser's local storage after each action. Reload
 to continue, or choose **Restart game** to clear the save. Private browsing

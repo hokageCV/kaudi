@@ -5,8 +5,6 @@ import {
   play_action,
   skip_empty_roll,
   resume_game,
-  split_pair,
-  can_split_pair,
 } from "../game/game";
 import { save_state, load_state, clear_state } from "../game/storage";
 import type { Action } from "../game/rules";
@@ -65,12 +63,6 @@ function make_game_store() {
     save_state(state);
   }
 
-  function split(piece_id: string) {
-    state = split_pair($state.snapshot(state), piece_id);
-    last_message = "Pair split — roll shells to continue.";
-    save_state(state);
-  }
-
   function restart() {
     state = create_initial_state();
     valid_actions = [];
@@ -94,10 +86,6 @@ function make_game_store() {
     },
     roll,
     choose,
-    split,
-    can_split(piece_id: string) {
-      return can_split_pair(state, piece_id);
-    },
     restart,
   };
 }

@@ -33,9 +33,8 @@ Chowka Bara variants may use different starting, capture, and finish rules.
   square with an opposing pair without capturing it, then move away on a
   later turn. A moving pair can capture both opposing singles and pairs;
   captured pieces return to their starting squares.
-- A pair can stay together on a house, or be split for free on its
-  owner's turn **before rolling**, at any of the four marked houses. It
-  cannot split elsewhere. Both pieces of a pair can finish together.
+- A pair splits immediately on landing on any marked house. Both pieces
+  remain there and move independently afterward. Both can finish together.
 - Rolling 4 or 8, capturing, or reaching home grants **one** extra turn
   (these rewards do not add together for one move). Three consecutive
   Chowka/Ashta rolls forfeit the current turn. If no move is available after

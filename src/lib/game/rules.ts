@@ -122,8 +122,8 @@ export function apply_action(state: GameState, action: Action): ActionResult {
   }
 
   const reached_home = target === HOME_INDEX;
-  if (reached_home && moving_pair) {
-    next.pairs = next.pairs.filter((pair) => pair !== moving_pair);
+  if (moving_pair && (is_house_coord(coord) || reached_home)) {
+    next.pairs = next.pairs.filter((pair) => !pair.includes(moving_pair[0]));
   }
 
   if (grants_extra_turn(next.shell_value ?? 0) || captured.length > 0 || reached_home) {

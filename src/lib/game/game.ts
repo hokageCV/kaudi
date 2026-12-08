@@ -1,5 +1,4 @@
 import type { GameState, Player } from "./types";
-import { coord_for_piece, is_house_coord } from "./movement";
 import { PATH_VERSION, PIECES_PER_PLAYER, STATE_VERSION } from "./constants";
 import { PLAYER_COLORS, PLAYER_NAMES } from "./constants";
 import { roll_shells, grants_extra_turn } from "./shells";
@@ -73,23 +72,6 @@ export function roll_for_current_player(state: GameState): GameState {
 
 export function get_valid_actions(state: GameState): Action[] {
   return compute_valid_actions(state);
-}
-
-export function can_split_pair(state: GameState, piece_id: string): boolean {
-  if (state.shell_value !== null || state.winner !== null) return false;
-  const pair = state.pairs.find((members) => members.includes(piece_id));
-  if (!pair) return false;
-  const piece = state.players[state.current_player].pieces.find((p) => p.id === piece_id);
-  const coord = piece && coord_for_piece(piece);
-  return !!coord && is_house_coord(coord);
-}
-
-/** Splitting at any marked house is free, before the player's roll. */
-export function split_pair(state: GameState, piece_id: string): GameState {
-  if (!can_split_pair(state, piece_id)) throw new Error("pair cannot split here");
-  const next = structuredClone(state);
-  next.pairs = next.pairs.filter((pair) => !pair.includes(piece_id));
-  return next;
 }
 
 /** Restore the action choices for a saved roll, or pass an unusable roll. */
