@@ -49,3 +49,24 @@ test("invalid and outdated saves are ignored", () => {
   save_state(state);
   assert.equal(load_state(), null);
 });
+
+test("existing saves restore pairs from pieces already sharing a non-house square", () => {
+  values.clear();
+  const state = create_initial_state();
+  state.players[0].pieces[0].progress = 1;
+  state.players[0].pieces[1].progress = 1;
+  const old_save = JSON.parse(JSON.stringify(state));
+  delete old_save.pairs;
+  values.set("kaudi-save", JSON.stringify(old_save));
+  assert.deepEqual(load_state()?.pairs, [["p0-0", "p0-1"]]);
+});
+
+test("impossible saved pairs are rejected", () => {
+  values.clear();
+  const state = create_initial_state();
+  state.players[0].pieces[0].progress = 1;
+  state.players[0].pieces[1].progress = 2;
+  state.pairs = [["p0-0", "p0-1"]];
+  save_state(state);
+  assert.equal(load_state(), null);
+});

@@ -5,6 +5,8 @@ import {
   get_valid_actions,
   play_action,
   roll_for_current_player,
+  can_split_pair,
+  split_pair,
 } from "../src/lib/game/game";
 import { advance_progress } from "../src/lib/game/movement";
 import { roll_shells } from "../src/lib/game/shells";
@@ -43,7 +45,7 @@ test("safe cells allow opponents to coexist without capture", () => {
   assert.equal(result.state.players[1].pieces[0].progress, 12);
 });
 
-test("a lone opponent is captured; a two-piece stack blocks landing", () => {
+test("a lone opponent is captured; a single may coexist with an opposing pair", () => {
   const state = create_initial_state();
   state.shell_value = 1;
   state.players[0].pieces[0].progress = 0;
@@ -57,11 +59,15 @@ test("a lone opponent is captured; a two-piece stack blocks landing", () => {
   assert.equal(result.state.current_player, 0);
 
   state.players[1].pieces[1].progress = 13;
-  assert.deepEqual(get_valid_actions(state), []);
-  assert.throws(() => play_action(state, action), /invalid action/);
+  state.pairs.push(["p1-0", "p1-1"]);
+  const coexist = play_action(state, action);
+  assert.equal(coexist.captured_player_index, null);
+  assert.equal(coexist.state.players[1].pieces[0].progress, 13);
+  assert.equal(coexist.state.players[1].pieces[1].progress, 13);
+  assert.equal(coexist.state.players[0].pieces[0].progress, 1);
 });
 
-test("own pieces may stack on ordinary cells", () => {
+test("two own pieces meeting off a house form a pair", () => {
   const state = create_initial_state();
   state.shell_value = 1;
   state.players[0].pieces[0].progress = 0;
@@ -69,6 +75,122 @@ test("own pieces may stack on ordinary cells", () => {
   const result = play_action(state, { kind: "move", piece_id: "p0-0", target_progress: 1 });
   assert.equal(result.state.players[0].pieces[0].progress, 1);
   assert.equal(result.state.players[0].pieces[1].progress, 1);
+  assert.deepEqual(result.state.pairs, [["p0-1", "p0-0"]]);
+});
+
+test("meeting on a marked house does not form a pair", () => {
+  const state = create_initial_state();
+  state.players[0].pieces[0].progress = 15;
+  state.players[0].pieces[1].progress = 0;
+  state.shell_value = 1;
+  const next = play_action(state, { kind: "move", piece_id: "p0-0", target_progress: 0 }).state;
+  assert.deepEqual(next.pairs, []);
+});
+
+test("pairs only move on even rolls, advancing half the value", () => {
+  const state = create_initial_state();
+  state.players[0].pieces[0].progress = 1;
+  state.players[0].pieces[1].progress = 1;
+  state.pairs.push(["p0-0", "p0-1"]);
+  state.shell_value = 3;
+  assert.deepEqual(get_valid_actions(state), []);
+
+  for (const [value, target] of [[2, 2], [4, 3], [8, 5]]) {
+    state.shell_value = value;
+    assert.deepEqual(get_valid_actions(state).filter((action) => action.kind === "move_pair"), [
+      { kind: "move_pair", piece_id: "p0-0", target_progress: target },
+    ]);
+  }
+  state.shell_value = 2;
+  const next = play_action(state, get_valid_actions(state)[0]).state;
+  assert.equal(next.players[0].pieces[0].progress, 2);
+  assert.equal(next.players[0].pieces[1].progress, 2);
+  assert.deepEqual(next.pairs, [["p0-0", "p0-1"]]);
+});
+
+test("a third piece can share a pair's square without joining it", () => {
+  const state = create_initial_state();
+  state.players[0].pieces[0].progress = 1;
+  state.players[0].pieces[1].progress = 1;
+  state.pairs.push(["p0-0", "p0-1"]);
+  state.players[0].pieces[2].progress = 0;
+  state.shell_value = 1;
+  const next = play_action(state, { kind: "move", piece_id: "p0-2", target_progress: 1 }).state;
+  assert.deepEqual(next.pairs, [["p0-0", "p0-1"]]);
+  assert.equal(next.players[0].pieces[2].progress, 1);
+});
+
+test("a pair captures another pair, returning both victims to start", () => {
+  const state = create_initial_state();
+  state.players[0].pieces[0].progress = 1;
+  state.players[0].pieces[1].progress = 1;
+  state.pairs.push(["p0-0", "p0-1"]);
+  state.players[1].pieces[0].progress = 12;
+  state.players[1].pieces[1].progress = 12;
+  state.pairs.push(["p1-0", "p1-1"]);
+  state.current_player = 1;
+  state.shell_value = 2;
+
+  const result = play_action(state, {
+    kind: "move_pair", piece_id: "p1-0", target_progress: 13,
+  });
+  assert.equal(result.captured_player_index, 0);
+  assert.equal(result.state.players[0].pieces[0].progress, -1);
+  assert.equal(result.state.players[0].pieces[1].progress, -1);
+  assert.equal(result.state.players[1].pieces[0].progress, 13);
+  assert.equal(result.state.players[1].pieces[1].progress, 13);
+  assert.deepEqual(result.state.pairs, [["p1-0", "p1-1"]]);
+  assert.equal(result.state.current_player, 1);
+});
+
+test("a pair can capture a single and both partners finish together", () => {
+  const state = create_initial_state();
+  state.players[0].pieces[0].progress = 0;
+  state.players[0].pieces[1].progress = 0;
+  state.pairs.push(["p0-0", "p0-1"]);
+  state.players[1].pieces[0].progress = 13; // one step ahead of top entry
+  state.shell_value = 2;
+  const capture = play_action(state, {
+    kind: "move_pair", piece_id: "p0-0", target_progress: 1,
+  });
+  assert.equal(capture.captured_count, 1);
+  assert.equal(capture.state.players[1].pieces[0].progress, -1);
+  assert.equal(capture.state.players[0].has_captured, true);
+
+  const finish = create_initial_state();
+  finish.players[0].has_captured = true;
+  finish.players[0].pieces[0].progress = 16;
+  finish.players[0].pieces[1].progress = 16;
+  finish.pairs.push(["p0-0", "p0-1"]);
+  finish.shell_value = 2;
+  const home = play_action(finish, {
+    kind: "move_pair", piece_id: "p0-0", target_progress: 17,
+  });
+  assert.equal(home.reached_home, true);
+  assert.equal(home.state.players[0].pieces[0].progress, 17);
+  assert.equal(home.state.players[0].pieces[1].progress, 17);
+  assert.deepEqual(home.state.pairs, []);
+});
+
+test("a pair can split for free at any house, but not elsewhere or after rolling", () => {
+  const state = create_initial_state();
+  state.players[0].pieces[0].progress = 4; // another player's house
+  state.players[0].pieces[1].progress = 4;
+  state.pairs.push(["p0-0", "p0-1"]);
+  assert.equal(can_split_pair(state, "p0-1"), true);
+  const split = split_pair(state, "p0-1");
+  assert.deepEqual(split.pairs, []);
+  assert.equal(split.current_player, 0);
+  assert.equal(split.shell_value, null);
+  assert.deepEqual(state.pairs, [["p0-0", "p0-1"]]);
+
+  state.shell_value = 2;
+  assert.equal(can_split_pair(state, "p0-0"), false);
+  assert.throws(() => split_pair(state, "p0-0"), /cannot split/);
+  state.shell_value = null;
+  state.players[0].pieces[0].progress = 1;
+  state.players[0].pieces[1].progress = 1;
+  assert.equal(can_split_pair(state, "p0-0"), false);
 });
 
 test("home stretch requires a capture and an exact finish", () => {

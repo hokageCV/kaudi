@@ -2,12 +2,13 @@
   interface Props {
     color: string;
     waiting?: boolean;
+    paired?: boolean;
     highlighted?: boolean;
     label: string;
     onclick?: () => void;
   }
 
-  let { color, waiting = false, highlighted = false, label, onclick }: Props = $props();
+  let { color, waiting = false, paired = false, highlighted = false, label, onclick }: Props = $props();
 </script>
 
 <button
@@ -24,6 +25,8 @@
       ? 'border-text scale-110 ring-2 ring-text/40'
       : 'border-text/20'}"
     class:border-dashed={waiting}
+    class:ring-2={paired}
+    class:ring-text={paired}
     style:background-color={color}
   ></span>
 </button>

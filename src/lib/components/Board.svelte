@@ -3,6 +3,7 @@
   import Piece from "./Piece.svelte";
   import { BOARD_GRID } from "../game/board";
   import { entry_coord, path_for_player } from "../game/path";
+  import { pair_for_piece } from "../game/rules";
   import { game_store } from "../stores/game.svelte";
 
   interface PlacedPiece {
@@ -55,11 +56,18 @@
   });
 
   function can_act(piece_id: string): boolean {
-    return game_store.valid_actions.some((a) => a.piece_id === piece_id);
+    const pair = pair_for_piece(game_store.state, piece_id);
+    return game_store.can_split(piece_id) ||
+      game_store.valid_actions.some((a) => a.piece_id === (pair?.[0] ?? piece_id));
   }
 
   function handle_click(piece_id: string) {
-    const action = game_store.valid_actions.find((a) => a.piece_id === piece_id);
+    if (game_store.can_split(piece_id)) {
+      game_store.split(piece_id);
+      return;
+    }
+    const pair = pair_for_piece(game_store.state, piece_id);
+    const action = game_store.valid_actions.find((a) => a.piece_id === (pair?.[0] ?? piece_id));
     if (action) game_store.choose(action);
   }
 </script>
@@ -77,6 +85,7 @@
     <div class="absolute inset-0">
       {#each placed_pieces as p (p.piece_id)}
         {@const columns = Math.ceil(Math.sqrt(p.stack_size))}
+        {@const paired = !!pair_for_piece(game_store.state, p.piece_id)}
         <div
           class="absolute pointer-events-none transition-[left,top] duration-300 ease-in-out"
           style:left="{p.col * 20}%"
@@ -94,8 +103,9 @@
             <Piece
               color={p.color}
               waiting={p.waiting}
+              paired={paired}
               highlighted={can_act(p.piece_id)}
-              label="{p.waiting ? 'Enter' : 'Move'} {game_store.state.players[p.player_index].name} piece {Number(p.piece_id.split('-')[1]) + 1}"
+              label="{game_store.can_split(p.piece_id) ? 'Split pair' : p.waiting ? 'Enter' : paired ? 'Move pair' : 'Move'} — {game_store.state.players[p.player_index].name} piece {Number(p.piece_id.split('-')[1]) + 1}"
               onclick={() => handle_click(p.piece_id)}
             />
           </div>

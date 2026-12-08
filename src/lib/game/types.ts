@@ -26,4 +26,5 @@ export interface GameState {
   streak_count: number; // consecutive Chowka/Ashta rolls this turn, caps at 3
   winner: number | null;
   players: Player[];
+  pairs: [string, string][]; // linked pieces move together until split at a house
 }

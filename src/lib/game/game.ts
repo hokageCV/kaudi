@@ -1,4 +1,5 @@
 import type { GameState, Player } from "./types";
+import { coord_for_piece, is_house_coord } from "./movement";
 import { PIECES_PER_PLAYER } from "./constants";
 import { PLAYER_COLORS, PLAYER_NAMES } from "./constants";
 import { roll_shells, grants_extra_turn } from "./shells";
@@ -26,6 +27,7 @@ export function create_initial_state(player_count = 4): GameState {
     streak_count: 0,
     winner: null,
     players,
+    pairs: [],
   };
 }
 
@@ -71,6 +73,23 @@ export function get_valid_actions(state: GameState): Action[] {
   return compute_valid_actions(state);
 }
 
+export function can_split_pair(state: GameState, piece_id: string): boolean {
+  if (state.shell_value !== null || state.winner !== null) return false;
+  const pair = state.pairs.find((members) => members.includes(piece_id));
+  if (!pair) return false;
+  const piece = state.players[state.current_player].pieces.find((p) => p.id === piece_id);
+  const coord = piece && coord_for_piece(piece);
+  return !!coord && is_house_coord(coord);
+}
+
+/** Splitting at any marked house is free, before the player's roll. */
+export function split_pair(state: GameState, piece_id: string): GameState {
+  if (!can_split_pair(state, piece_id)) throw new Error("pair cannot split here");
+  const next = structuredClone(state);
+  next.pairs = next.pairs.filter((pair) => !pair.includes(piece_id));
+  return next;
+}
+
 /** Restore the action choices for a saved roll, or pass an unusable roll. */
 export function resume_game(state: GameState): { state: GameState; actions: Action[] } {
   const actions = get_valid_actions(state);
@@ -83,6 +102,7 @@ export function resume_game(state: GameState): { state: GameState; actions: Acti
 export interface TurnEvent {
   state: GameState;
   captured_player_index: number | null;
+  captured_count: number;
   reached_home: boolean;
 }
 
@@ -91,7 +111,7 @@ export function play_action(state: GameState, action: Action): TurnEvent {
   if (!get_valid_actions(state).some((valid) =>
     valid.kind === action.kind &&
     valid.piece_id === action.piece_id &&
-    (valid.kind === "enter" || (action.kind === "move" &&
+    (valid.kind === "enter" || (action.kind !== "enter" &&
       valid.target_progress === action.target_progress))
   )) {
     throw new Error("invalid action for the current roll");
@@ -101,12 +121,14 @@ export function play_action(state: GameState, action: Action): TurnEvent {
     return {
       state: result.state,
       captured_player_index: result.captured_player_index,
+      captured_count: result.captured_count,
       reached_home: result.reached_home,
     };
   }
   return {
     state: advance_or_continue(result.state),
     captured_player_index: result.captured_player_index,
+    captured_count: result.captured_count,
     reached_home: result.reached_home,
   };
 }

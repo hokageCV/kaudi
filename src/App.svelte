@@ -25,7 +25,8 @@
     <summary class="cursor-pointer font-medium">How to play</summary>
     <div class="mt-2 space-y-2">
       <p>Each player's pieces start on their marked home square. Pass the device to the player whose turn is shown. Roll the four shells, then choose a highlighted piece. A 4 or 8 lets a waiting piece enter the path and gives another turn.</p>
-      <p>Travel around the outer ring. Capture an opponent to unlock your path to the center. Safe squares protect pieces; stacked opponents block a landing. Bring all four pieces home to win.</p>
+      <p>Travel around the outer ring. Capture an opponent to unlock your path to the center. Marked houses protect pieces. Bring all four pieces home to win.</p>
+      <p>Two pieces of your color meeting outside a house form a pair. A pair moves together on even rolls, half as far, and only an opposing pair can capture it. At any marked house, select the pair before rolling to split it for free.</p>
       <p>The game saves in this browser. Restart clears your progress.</p>
     </div>
   </details>

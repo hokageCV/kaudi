@@ -7,7 +7,9 @@ or network connection are needed after the site loads.
 
 Pass the device to the player named at the top. Roll the shells, then select
 one of the highlighted pieces on the board. Pieces start on their home
-squares; a 4 or 8 lets one enter the path. Captures
+squares; a 4 or 8 lets one enter the path. Two pieces meeting outside a
+house form a pair: it moves on even rolls at half speed and can be captured
+only by another pair. Captures
 unlock the path to the center. The first player to bring all four pieces home
 wins. See [RULES.md](RULES.md) for this game's complete variant rules.
 

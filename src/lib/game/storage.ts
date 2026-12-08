@@ -1,5 +1,6 @@
 import type { GameState } from "./types";
 import { HOME_INDEX, PIECES_PER_PLAYER } from "./constants";
+import { coord_for_piece, is_house_coord } from "./movement";
 
 const STORAGE_KEY = "kaudi-save";
 
@@ -18,7 +19,7 @@ function is_saved_state(value: unknown): value is GameState {
   if (value.winner !== null && (!Number.isInteger(value.winner) ||
       (value.winner as number) < 0 || (value.winner as number) >= value.players.length)) return false;
 
-  return value.players.every((player, index) =>
+  const players_valid = value.players.every((player, index) =>
     is_record(player) &&
     player.index === index &&
     typeof player.name === "string" &&
@@ -35,6 +36,44 @@ function is_saved_state(value: unknown): value is GameState {
       (piece.progress as number) <= HOME_INDEX,
     ),
   );
+  if (!players_valid) return false;
+
+  // Saves created before pairing was introduced have no pairs field.
+  if (value.pairs === undefined) return true;
+  if (!Array.isArray(value.pairs)) return false;
+  const seen = new Set<string>();
+  const pieces = (value.players as GameState["players"]).flatMap((player) => player.pieces);
+  return value.pairs.every((pair: unknown) => {
+    if (!Array.isArray(pair) || pair.length !== 2 ||
+        typeof pair[0] !== "string" || typeof pair[1] !== "string" ||
+        pair[0] === pair[1] || seen.has(pair[0]) || seen.has(pair[1])) return false;
+    const first = pieces.find((piece) => piece.id === pair[0]);
+    const second = pieces.find((piece) => piece.id === pair[1]);
+    if (!first || !second || first.player_index !== second.player_index ||
+        first.progress < 0 || first.progress === HOME_INDEX ||
+        first.progress !== second.progress) return false;
+    seen.add(pair[0]);
+    seen.add(pair[1]);
+    return true;
+  });
+}
+
+function restore_legacy_pairs(state: GameState): void {
+  if (state.pairs) return;
+  state.pairs = [];
+  for (const player of state.players) {
+    for (const piece of player.pieces) {
+      const coord = coord_for_piece(piece);
+      if (!coord || piece.progress === HOME_INDEX || is_house_coord(coord) ||
+          state.pairs.some((pair) => pair.includes(piece.id))) continue;
+      const partner = player.pieces.find((other) =>
+        other.id !== piece.id &&
+        other.progress === piece.progress &&
+        !state.pairs.some((pair) => pair.includes(other.id))
+      );
+      if (partner) state.pairs.push([piece.id, partner.id]);
+    }
+  }
 }
 
 export function save_state(state: GameState): void {
@@ -50,7 +89,9 @@ export function load_state(): GameState | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    return is_saved_state(parsed) ? parsed : null;
+    if (!is_saved_state(parsed)) return null;
+    restore_legacy_pairs(parsed);
+    return parsed;
   } catch {
     return null;
   }

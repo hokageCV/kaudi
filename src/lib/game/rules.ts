@@ -2,8 +2,8 @@ import type { GameState, GridCoord, Piece } from "./types";
 import { path_for_player } from "./path";
 import {
   advance_progress,
-  coord_for_piece,
   is_safe_coord,
+  is_house_coord,
   pieces_at_coord,
 } from "./movement";
 import { can_enter_with, grants_extra_turn } from "./shells";
@@ -11,32 +11,36 @@ import { HOME_INDEX } from "./constants";
 
 export type Action =
   | { kind: "enter"; piece_id: string }
-  | { kind: "move"; piece_id: string; target_progress: number };
+  | { kind: "move" | "move_pair"; piece_id: string; target_progress: number };
 
-type LandingResult = "clear" | "stack" | "capture" | "blocked";
+export function pair_for_piece(state: GameState, piece_id: string): [string, string] | undefined {
+  return state.pairs.find((pair) => pair.includes(piece_id));
+}
 
-/** What happens if the given player lands on `coord`, ignoring `moving_piece`. */
-function landing_result(
+function find_piece(state: GameState, piece_id: string): Piece {
+  for (const player of state.players) {
+    const piece = player.pieces.find((p) => p.id === piece_id);
+    if (piece) return piece;
+  }
+  throw new Error(`piece not found: ${piece_id}`);
+}
+
+/**
+ * Singles may share a non-house square with an opposing pair, but cannot
+ * capture it. A moving pair captures opposing pairs and singles.
+ */
+function captured_on_landing(
   state: GameState,
   moving_piece: Piece,
   coord: GridCoord,
-): { result: LandingResult; captured?: Piece } {
-  const occupants = pieces_at_coord(state, coord).filter(
-    (p) => p.id !== moving_piece.id,
-  );
-  if (occupants.length === 0) return { result: "clear" };
-
-  const all_own = occupants.every(
-    (p) => p.player_index === moving_piece.player_index,
-  );
-  if (all_own) return { result: "stack" };
-
-  if (is_safe_coord(coord)) return { result: "clear" }; // opponents coexist, no capture
-
-  // Non-safe cell occupied by opponent(s). A stack of
-  // 2+ is uncapturable; a lone piece is captured.
-  if (occupants.length >= 2) return { result: "blocked" };
-  return { result: "capture", captured: occupants[0] };
+  moving_pair?: [string, string],
+): Piece[] {
+  if (is_safe_coord(coord)) return [];
+  return pieces_at_coord(state, coord).filter((occupant) => {
+    if (occupant.player_index === moving_piece.player_index) return false;
+    if (moving_pair) return true;
+    return !pair_for_piece(state, occupant.id);
+  });
 }
 
 export function compute_valid_actions(state: GameState): Action[] {
@@ -47,44 +51,33 @@ export function compute_valid_actions(state: GameState): Action[] {
   const actions: Action[] = [];
 
   for (const piece of player.pieces) {
-    if (piece.progress === HOME_INDEX) continue; // already home
+    if (piece.progress === HOME_INDEX) continue;
 
     if (piece.progress === -1) {
-      if (can_enter_with(value)) {
-        const entry_coord = path_for_player(piece.player_index)[0];
-        const check = landing_result(state, piece, entry_coord);
-        if (check.result !== "blocked") {
-          actions.push({ kind: "enter", piece_id: piece.id });
-        }
-      }
+      if (can_enter_with(value)) actions.push({ kind: "enter", piece_id: piece.id });
       continue;
     }
 
-    const target = advance_progress(piece, value, player.has_captured);
-    if (target === null) continue;
+    const pair = pair_for_piece(state, piece.id);
+    if (pair && pair[0] !== piece.id) continue; // one action moves both pieces
+    if (pair && value % 2 !== 0) continue;
 
-    const target_coord = path_for_player(piece.player_index)[target];
-    const check = landing_result(state, piece, target_coord);
-    if (check.result !== "blocked") {
-      actions.push({ kind: "move", piece_id: piece.id, target_progress: target });
-    }
+    const target = advance_progress(piece, pair ? value / 2 : value, player.has_captured);
+    if (target === null) continue;
+    actions.push({
+      kind: pair ? "move_pair" : "move",
+      piece_id: piece.id,
+      target_progress: target,
+    });
   }
 
   return actions;
 }
 
-function find_piece(state: GameState, piece_id: string): Piece {
-  for (const player of state.players) {
-    for (const piece of player.pieces) {
-      if (piece.id === piece_id) return piece;
-    }
-  }
-  throw new Error(`piece not found: ${piece_id}`);
-}
-
 export interface ActionResult {
   state: GameState;
   captured_player_index: number | null;
+  captured_count: number;
   reached_home: boolean;
 }
 
@@ -93,41 +86,47 @@ export function apply_action(state: GameState, action: Action): ActionResult {
   const next: GameState = structuredClone(state);
   const piece = find_piece(next, action.piece_id);
   const player = next.players[piece.player_index];
+  const moving_pair = action.kind === "move_pair"
+    ? pair_for_piece(next, piece.id)
+    : undefined;
+  const target = action.kind === "enter" ? 0 : action.target_progress;
+  const coord = path_for_player(piece.player_index)[target];
+  const captured = captured_on_landing(next, piece, coord, moving_pair);
 
-  let reached_home = false;
-  let captured_player_index: number | null = null;
-
-  if (action.kind === "enter") {
-    const entry_coord = path_for_player(piece.player_index)[0];
-    const check = landing_result(next, piece, entry_coord);
-    piece.progress = 0;
-    if (check.result === "capture" && check.captured) {
-      const victim = find_piece(next, check.captured.id);
-      captured_player_index = victim.player_index;
-      victim.progress = -1;
-    }
-  } else {
-    const target_coord = path_for_player(piece.player_index)[action.target_progress];
-    const check = landing_result(next, piece, target_coord);
-    piece.progress = action.target_progress;
-    if (check.result === "capture" && check.captured) {
-      const victim = find_piece(next, check.captured.id);
-      captured_player_index = victim.player_index;
-      victim.progress = -1;
-    }
-    reached_home = action.target_progress === HOME_INDEX;
+  piece.progress = target;
+  if (moving_pair) find_piece(next, moving_pair[1]).progress = target;
+  for (const victim of captured) victim.progress = -1;
+  if (captured.length > 0) {
+    player.has_captured = true;
+    next.pairs = next.pairs.filter((pair) => !captured.some((p) => pair.includes(p.id)));
   }
 
-  if (captured_player_index !== null) player.has_captured = true;
+  if (action.kind === "move" && !is_house_coord(coord) && target !== HOME_INDEX) {
+    const partner = player.pieces.find((other) =>
+      other.id !== piece.id &&
+      other.progress === target &&
+      !pair_for_piece(next, other.id)
+    );
+    if (partner) next.pairs.push([partner.id, piece.id]);
+  }
 
-  if (grants_extra_turn(next.shell_value ?? 0) || captured_player_index !== null || reached_home) {
+  const reached_home = action.kind !== "enter" && target === HOME_INDEX;
+  if (reached_home && moving_pair) {
+    next.pairs = next.pairs.filter((pair) => pair !== moving_pair);
+  }
+
+  if (grants_extra_turn(next.shell_value ?? 0) || captured.length > 0 || reached_home) {
     next.extra_turn_queue += 1;
   }
 
-  const all_home = player.pieces.every((p) => p.progress === HOME_INDEX);
-  if (all_home) next.winner = player.index;
+  if (player.pieces.every((p) => p.progress === HOME_INDEX)) next.winner = player.index;
 
-  return { state: next, captured_player_index, reached_home };
+  return {
+    state: next,
+    captured_player_index: captured[0]?.player_index ?? null,
+    captured_count: captured.length,
+    reached_home,
+  };
 }
 
 export function player_pieces_home_count(state: GameState, player_index: number): number {

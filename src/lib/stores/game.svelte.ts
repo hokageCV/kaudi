@@ -5,6 +5,8 @@ import {
   play_action,
   skip_empty_roll,
   resume_game,
+  split_pair,
+  can_split_pair,
 } from "../game/game";
 import { save_state, load_state, clear_state } from "../game/storage";
 import type { Action } from "../game/rules";
@@ -54,12 +56,18 @@ function make_game_store() {
       last_message = `${actor_name} wins!`;
     } else if (result.captured_player_index !== null) {
       const victim_name = state.players[result.captured_player_index].name;
-      last_message = `${actor_name} captured ${victim_name}'s piece — extra turn!`;
+      last_message = `${actor_name} captured ${victim_name}'s ${result.captured_count === 1 ? "piece" : `${result.captured_count} pieces`} — extra turn!`;
     } else if (result.reached_home) {
       last_message = `${actor_name} brought a piece home — extra turn!`;
     } else {
       last_message = "";
     }
+    save_state(state);
+  }
+
+  function split(piece_id: string) {
+    state = split_pair($state.snapshot(state), piece_id);
+    last_message = "Pair split — roll shells to continue.";
     save_state(state);
   }
 
@@ -86,6 +94,10 @@ function make_game_store() {
     },
     roll,
     choose,
+    split,
+    can_split(piece_id: string) {
+      return can_split_pair(state, piece_id);
+    },
     restart,
   };
 }
