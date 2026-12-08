@@ -7,6 +7,7 @@ import {
   roll_for_current_player,
   select_roll,
   can_roll,
+  resume_game,
 } from "../src/lib/game/game";
 import { advance_progress, coord_for_piece } from "../src/lib/game/movement";
 import { roll_shells } from "../src/lib/game/shells";
@@ -337,6 +338,21 @@ test("the inner lap requires a capture and the center requires an exact roll", (
   const result = play_action(state, { kind: "move", piece_id: "p0-0", target_progress: HOME_INDEX });
   assert.equal(result.reached_home, true);
   assert.equal(result.state.winner, 0);
+});
+
+test("an unusable roll near the center passes to the next player", () => {
+  const state = create_initial_state(2);
+  state.players[0].has_captured = true;
+  state.players[0].pieces.forEach((piece) => piece.progress = HOME_INDEX);
+  state.players[0].pieces[0].progress = HOME_INDEX - 1;
+  state.shell_value = 3;
+  state.shell_faces = [true, true, true, false];
+
+  assert.deepEqual(get_valid_actions(state), []);
+  const next = resume_game(state).state;
+  assert.equal(next.current_player, 1);
+  assert.equal(next.shell_value, null);
+  assert.equal(can_roll(next), true);
 });
 
 test("three consecutive bonus rolls forfeit the turn", () => {

@@ -136,6 +136,23 @@ test("a saved roll with no moves passes the turn", () => {
   assert.deepEqual(resumed.actions, []);
 });
 
+test("a saved two-player roll that overshoots the center is discarded", () => {
+  values.clear();
+  const state = create_initial_state(2);
+  state.players[0].has_captured = true;
+  state.players[0].pieces.forEach((piece) => piece.progress = HOME_INDEX);
+  state.players[0].pieces[0].progress = HOME_INDEX - 1;
+  state.shell_value = 2;
+  state.shell_faces = [true, false, true, false];
+  save_state(state);
+
+  const restored = load_state();
+  assert.ok(restored);
+  const next = resume_game(restored).state;
+  assert.equal(next.current_player, 1);
+  assert.equal(next.shell_value, null);
+});
+
 test("saved pending rolls remain selectable in either order", () => {
   values.clear();
   const state = create_initial_state();

@@ -72,9 +72,5 @@
       </div>
     </div>
 
-    <footer class="flex justify-between border-t border-text/20 pt-5 text-xs text-text/65">
-      <span>Made for the table, played on one screen.</span>
-      <span>01 / 02</span>
-    </footer>
   </div>
 </main>

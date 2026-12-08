@@ -27,17 +27,18 @@ function make_game_store() {
     last_message = "";
 
     const roller_index = state.current_player;
-    state = roll_for_current_player($state.snapshot(state));
+    const rolled = roll_for_current_player($state.snapshot(state));
 
-    if (state.shell_value === null) {
+    if (rolled.shell_value === null) {
       // forfeited via three-in-a-row
+      state = rolled;
       valid_actions = [];
       last_message = `${state.players[roller_index].name} rolled Chowka/Ashta 3 times — turn forfeited.`;
       save_state(state);
       return;
     }
 
-    const settled = resume_game(state);
+    const settled = resume_game(rolled);
     state = settled.state;
     valid_actions = settled.actions;
     if (state.current_player !== roller_index) {
