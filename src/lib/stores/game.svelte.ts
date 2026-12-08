@@ -23,7 +23,7 @@ function make_game_store() {
     last_message = "";
 
     const roller_index = state.current_player;
-    state = roll_for_current_player(state);
+    state = roll_for_current_player($state.snapshot(state));
 
     if (state.shell_value === null) {
       // forfeited via three-in-a-row
@@ -37,14 +37,14 @@ function make_game_store() {
     if (valid_actions.length === 0) {
       no_moves_last_roll = true;
       last_message = "No valid moves — turn passed.";
-      state = skip_empty_roll(state);
+      state = skip_empty_roll($state.snapshot(state));
     }
     save_state(state);
   }
 
   function choose(action: Action) {
     const actor_index = state.current_player;
-    const result = play_action(state, action);
+    const result = play_action($state.snapshot(state), action);
     state = result.state;
     valid_actions = [];
     no_moves_last_roll = false;

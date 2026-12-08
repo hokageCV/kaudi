@@ -13,7 +13,7 @@
     style:background-color={current.color}
     aria-hidden="true"
   ></span>
-  <span class="text-sm">
-    <strong>{current.name}'s</strong> turn
+  <span class="text-sm" aria-live="polite">
+    <strong>{current.name}'s</strong> turn · {state.shell_value === null ? 'roll shells' : 'move a piece'}
   </span>
 </div>

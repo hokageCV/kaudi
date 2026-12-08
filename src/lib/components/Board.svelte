@@ -98,6 +98,7 @@
             <Piece
               color={p.color}
               highlighted={can_act(p.piece_id)}
+              label="Move {game_store.state.players[p.player_index].name} piece {Number(p.piece_id.split('-')[1]) + 1}"
               onclick={() => handle_click(p.piece_id)}
             />
           </div>

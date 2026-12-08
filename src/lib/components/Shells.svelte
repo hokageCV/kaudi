@@ -5,6 +5,9 @@
   const can_roll = $derived(
     game_state.shell_value === null && game_state.winner === null,
   );
+  const facing_up = $derived(
+    game_state.shell_value === 8 ? 0 : (game_state.shell_value ?? 0),
+  );
   let is_rolling = $state(false);
 
   function handle_roll_click() {
@@ -21,12 +24,21 @@
   <div class="flex gap-1.5">
     {#each { length: 4 }, i (i)}
       <div
-        class="w-6 h-8 rounded-full bg-primary/20 border border-primary/40 transition-transform duration-150"
+        class="w-6 h-8 rounded-full border transition-transform duration-150 {game_state.shell_value !==
+          null && i < facing_up
+          ? 'bg-primary border-primary'
+          : 'bg-primary/20 border-primary/40'}"
         class:animate-bounce={is_rolling}
         style:animation-delay="{i * 60}ms"
         aria-hidden="true"
       ></div>
     {/each}
+  </div>
+
+  <div aria-live="polite" class="text-sm min-h-5">
+    {#if game_state.shell_value !== null}
+      Rolled {game_state.shell_value} — choose a highlighted piece
+    {/if}
   </div>
 
   <button
@@ -35,16 +47,12 @@
     disabled={!can_roll || is_rolling}
     onclick={handle_roll_click}
   >
-    {#if game_state.shell_value === null}
-      Roll shells
-    {:else}
-      Rolled: {game_state.shell_value}
-    {/if}
+    Roll shells
   </button>
 
-  {#if game_store.last_message}
-    <p class="text-xs text-text/60 text-center max-w-xs">{game_store.last_message}</p>
-  {/if}
+  <p aria-live="polite" class="text-xs text-text/60 text-center max-w-xs min-h-4">
+    {game_store.last_message}
+  </p>
 
   <button
     type="button"

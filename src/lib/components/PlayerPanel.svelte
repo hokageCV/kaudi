@@ -17,15 +17,13 @@
     player.pieces.filter((p) => p.progress === 17).length,
   );
 
-  function enterable_piece_id(): string | null {
-    const action = game_store.valid_actions.find(
-      (a) => a.kind === "enter" && waiting_pieces.some((p) => p.id === a.piece_id),
+  function can_enter(piece_id: string): boolean {
+    return game_store.valid_actions.some(
+      (a) => a.kind === "enter" && a.piece_id === piece_id,
     );
-    return action ? action.piece_id : null;
   }
 
-  function handle_enter_click() {
-    const piece_id = enterable_piece_id();
+  function handle_enter_click(piece_id: string) {
     const action = game_store.valid_actions.find(
       (a) => a.kind === "enter" && a.piece_id === piece_id,
     );
@@ -34,7 +32,7 @@
 </script>
 
 <div
-  class="flex items-center gap-2 rounded-md border px-3 py-2 transition-colors {is_active
+  class="flex flex-wrap items-center gap-1 rounded-md border px-2 py-2 transition-colors {is_active
     ? 'border-text bg-secondary/10'
     : 'border-text/10'}"
 >
@@ -45,13 +43,14 @@
   ></span>
   <span class="text-sm font-medium">{player.name}</span>
 
-  <div class="flex gap-1 ml-2">
+  <div class="flex gap-0.5 ml-1">
     {#each waiting_pieces as piece (piece.id)}
-      <div class="w-7 h-7">
+      <div class="w-8 h-8 sm:w-9 sm:h-9">
         <Piece
           color={player.color}
-          highlighted={enterable_piece_id() === piece.id}
-          onclick={handle_enter_click}
+          highlighted={can_enter(piece.id)}
+          label="Enter {player.name} piece {Number(piece.id.split('-')[1]) + 1}"
+          onclick={() => handle_enter_click(piece.id)}
         />
       </div>
     {/each}
