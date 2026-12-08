@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game_store } from "../stores/game";
+  import { game_store } from "../stores/game.svelte";
 
   const state = $derived(game_store.state);
   const winner = $derived(state.winner !== null ? state.players[state.winner] : null);

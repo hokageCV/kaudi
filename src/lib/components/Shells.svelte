@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game_store } from "../stores/game";
+  import { game_store } from "../stores/game.svelte";
 
   const game_state = $derived(game_store.state);
   const can_roll = $derived(

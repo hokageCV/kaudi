@@ -3,7 +3,7 @@
   import Piece from "./Piece.svelte";
   import { BOARD_GRID } from "../game/board";
   import { path_for_player } from "../game/path";
-  import { game_store } from "../stores/game";
+  import { game_store } from "../stores/game.svelte";
 
   interface PlacedPiece {
     piece_id: string;

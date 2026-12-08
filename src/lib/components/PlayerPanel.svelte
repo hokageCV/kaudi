@@ -1,6 +1,6 @@
 <script lang="ts">
   import Piece from "./Piece.svelte";
-  import { game_store } from "../stores/game";
+  import { game_store } from "../stores/game.svelte";
 
   interface Props {
     player_index: number;
