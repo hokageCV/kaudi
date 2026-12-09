@@ -447,17 +447,18 @@ test("a capture on a bonus roll does not add another toss", () => {
 test("shell rolls only produce the documented values", () => {
   for (let i = 0; i < 100; i++) {
     const roll = roll_shells();
-    const full_count = roll.full_faces.filter(Boolean).length;
-    assert.equal(roll.value, full_count || 8);
+    const slit_count = roll.full_faces.filter((full) => !full).length;
+    assert.equal(roll.value, slit_count === 0 ? 4 : slit_count === 4 ? 8 : slit_count);
   }
 });
 
-test("one full side scores 1, four full sides score 4, and four slits score 8", () => {
+test("one to three slits score 1–3, all slits down score 4, and all up score 8", () => {
   const random = Math.random;
   try {
     for (const [faces, score] of [
-      [[true, false, false, false], 1],
-      [[true, true, true, false], 3],
+      [[false, true, true, true], 1],
+      [[false, false, true, true], 2],
+      [[false, false, false, true], 3],
       [[true, true, true, true], 4],
       [[false, false, false, false], 8],
     ] as const) {

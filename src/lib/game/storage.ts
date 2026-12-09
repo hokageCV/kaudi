@@ -1,6 +1,7 @@
 import type { GameState } from "./types";
 import { HOME_INDEX, PATH_VERSION, PIECES_PER_PLAYER, STATE_VERSION } from "./constants";
 import { coord_for_piece, is_house_coord } from "./movement";
+import { score_faces } from "./shells";
 
 const STORAGE_KEY = "kaudi-save";
 
@@ -19,8 +20,7 @@ function is_saved_state(value: unknown): value is GameState {
   if (value.shell_faces !== undefined && value.shell_faces !== null) {
     if (!Array.isArray(value.shell_faces) || value.shell_faces.length !== 4 ||
         !value.shell_faces.every((face) => typeof face === "boolean")) return false;
-    const full_count = value.shell_faces.filter(Boolean).length;
-    if (value.shell_value !== null && (full_count || 8) !== value.shell_value) return false;
+    if (value.shell_value !== null && score_faces(value.shell_faces) !== value.shell_value) return false;
   }
   if (value.banked_rolls !== undefined) {
     if (!Array.isArray(value.banked_rolls) ||
@@ -29,7 +29,7 @@ function is_saved_state(value: unknown): value is GameState {
           if (!is_record(roll) || ![1, 2, 3, 4, 8].includes(roll.value as number) ||
               !Array.isArray(roll.faces) || roll.faces.length !== 4 ||
               !roll.faces.every((face) => typeof face === "boolean")) return false;
-          return (roll.faces.filter(Boolean).length || 8) === roll.value;
+          return score_faces(roll.faces) === roll.value;
         })) return false;
   }
   if (!Number.isInteger(value.extra_turn_queue) || (value.extra_turn_queue as number) < 0) return false;
@@ -135,7 +135,8 @@ function restore_shell_faces(state: GameState): void {
   const value = state.shell_value;
   state.shell_faces = value === null
     ? null
-    : Array.from({ length: 4 }, (_, index) => index < (value === 8 ? 0 : value));
+    : Array.from({ length: 4 }, (_, index) =>
+        index < (value === 4 ? 4 : value === 8 ? 0 : 4 - value));
 }
 
 function restore_banked_rolls(state: GameState): void {

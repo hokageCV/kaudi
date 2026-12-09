@@ -51,7 +51,7 @@ test("old saves infer cowrie faces from their saved score", () => {
 
   old_save.shell_value = 3;
   values.set("kaudi-save", JSON.stringify(old_save));
-  assert.deepEqual(load_state()?.shell_faces, [true, true, true, false]);
+  assert.deepEqual(load_state()?.shell_faces, [true, false, false, false]);
 });
 
 test("a saved toss keeps the actual cowrie faces", () => {
@@ -135,7 +135,7 @@ test("saved cowrie faces must agree with the score", () => {
   values.clear();
   const state = create_initial_state();
   state.shell_value = 8;
-  state.shell_faces = [true, true, true, true];
+  state.shell_faces = [true, true, true, false];
   save_state(state);
   assert.equal(load_state(), null);
 });
@@ -144,7 +144,7 @@ test("saved pending rolls must have matching cowrie faces", () => {
   values.clear();
   const state = create_initial_state();
   state.shell_value = 2;
-  state.banked_rolls = [{ value: 4, faces: [false, false, false, false] }];
+  state.banked_rolls = [{ value: 4, faces: [false, false, false, true] }];
   save_state(state);
   assert.equal(load_state(), null);
 });

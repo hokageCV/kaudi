@@ -5,9 +5,9 @@ Chowka Bara variants may use different starting, capture, and finish rules.
 
 - Players take turns in seat order. Two players use opposite houses (Top and
   Bottom); three use Top, Left, and Bottom; four use all houses. Each has four pieces.
-- Four cowrie shells are tossed. Count the shells showing their full side:
-  one, two, or three full sides score 1, 2, or 3. Four full sides score
-  **4 (Chowka)**; four slit sides score **8 (Ashta)**.
+- Four cowrie shells are tossed. One, two, or three slit sides up score
+  1, 2, or 3. All slit sides down score **4 (Chowka)**; all slit sides up
+  score **8 (Ashta)**.
 - Pieces start on their marked house squares and can move from there by the
   full value of **any** roll. A captured piece returns to its starting house
   and can move again on its next turn.
