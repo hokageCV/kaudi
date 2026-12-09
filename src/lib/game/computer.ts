@@ -1,5 +1,5 @@
 import { can_roll, get_valid_actions, select_roll } from "./game";
-import { HOME_INDEX, OUTER_PATH_LENGTH } from "./constants";
+import { board_for_player_count } from "./board";
 import { apply_action, compute_valid_actions, type Action } from "./rules";
 import type { GameState } from "./types";
 
@@ -41,6 +41,8 @@ function capture_risk(state: GameState, player_index: number): number {
 }
 
 function score_action(state: GameState, action: Action): number {
+  const board = board_for_player_count(state.players.length);
+  const home_index = board.outer.length + board.inner.length;
   const player_index = state.current_player;
   const player = state.players[player_index];
   const result = apply_action(state, action);
@@ -49,13 +51,13 @@ function score_action(state: GameState, action: Action): number {
   const next_player = result.state.players[player_index];
   const progress = player.pieces.reduce((sum, piece, index) => {
     const next = next_player.pieces[index];
-    // Without a capture, passing square 15 wraps back to the beginning.
+    // Without a capture, passing the last outer cell wraps to the beginning.
     const distance = next.progress - piece.progress +
-      (next.progress < piece.progress && !player.has_captured ? OUTER_PATH_LENGTH : 0);
+      (next.progress < piece.progress && !player.has_captured ? board.outer.length : 0);
     return sum + distance;
   }, 0);
-  const finished = next_player.pieces.filter((piece) => piece.progress === HOME_INDEX).length -
-    player.pieces.filter((piece) => piece.progress === HOME_INDEX).length;
+  const finished = next_player.pieces.filter((piece) => piece.progress === home_index).length -
+    player.pieces.filter((piece) => piece.progress === home_index).length;
   const capture = state.players.reduce((sum, opponent) => {
     if (opponent.index === player_index) return sum;
     return sum + opponent.pieces.reduce((value, piece, index) =>

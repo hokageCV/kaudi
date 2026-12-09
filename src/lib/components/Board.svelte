@@ -1,7 +1,9 @@
 <script lang="ts">
   import Cell from "./Cell.svelte";
   import Piece from "./Piece.svelte";
+  import PolygonBoard from "./PolygonBoard.svelte";
   import { BOARD_GRID } from "../game/board";
+  import { board_for_player_count } from "../game/board";
   import { path_for_player } from "../game/path";
   import { pair_for_piece } from "../game/rules";
   import { game_store } from "../stores/game.svelte";
@@ -16,12 +18,13 @@
     stack_size: number;
   }
 
+  const board = $derived(board_for_player_count(game_store.state.players.length));
   const placed_pieces = $derived.by(() => {
     const by_cell = new Map<string, string[]>();
 
     for (const player of game_store.state.players) {
       for (const piece of player.pieces) {
-        const coord = path_for_player(piece.seat_index ?? piece.player_index)[piece.progress];
+        const coord = path_for_player(piece.seat_index ?? piece.player_index, board.sides)[piece.progress];
         const key = `${coord.row}-${coord.col}`;
         const list = by_cell.get(key) ?? [];
         list.push(piece.id);
@@ -32,7 +35,7 @@
     const result: PlacedPiece[] = [];
     for (const player of game_store.state.players) {
       for (const piece of player.pieces) {
-        const coord = path_for_player(piece.seat_index ?? piece.player_index)[piece.progress];
+        const coord = path_for_player(piece.seat_index ?? piece.player_index, board.sides)[piece.progress];
         const key = `${coord.row}-${coord.col}`;
         const cell_pieces = by_cell.get(key) ?? [piece.id];
         result.push({
@@ -52,7 +55,7 @@
   const houses = $derived(game_store.state.players.map((player) => ({
     player_index: player.index,
     color: player.color,
-    coord: path_for_player(player.pieces[0].seat_index ?? player.index)[0],
+    coord: path_for_player(player.pieces[0].seat_index ?? player.index, board.sides)[0],
   })));
   const computer_turn = $derived(game_store.state.players[game_store.state.current_player].controller === "computer");
 
@@ -103,7 +106,7 @@
   }
 </script>
 
-<div class="w-full max-w-md mx-auto p-2 bg-background rounded-lg">
+<div class="w-full mx-auto bg-background rounded-lg {board.sides === 4 ? 'max-w-md p-2' : 'max-w-xl p-1'}">
   <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Players">
     {#each game_store.state.players as player (player.index)}
       {@const active = game_store.state.winner === null && player.index === game_store.state.current_player}
@@ -116,6 +119,7 @@
       </div>
     {/each}
   </div>
+  {#if board.sides === 4}
   <div class="relative w-full aspect-square">
     <div class="absolute inset-0 grid grid-cols-5 grid-rows-5">
       {#each BOARD_GRID as row_cells, row (row)}
@@ -165,6 +169,9 @@
       {/each}
     </div>
   </div>
+  {:else}
+    <PolygonBoard {can_act} onpiececlick={handle_click} {pairing} {selected_start_piece} />
+  {/if}
    {#if starting_pair_actions.length > 0 && !computer_turn}
     <button
       type="button"

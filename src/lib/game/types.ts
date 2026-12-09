@@ -9,7 +9,7 @@ export interface Piece {
   id: string;
   player_index: number;
   seat_index?: number; // board house; absent in older four-player saves
-  progress: number; // 0 = starting house, 1..15 = outer, 16..23 = inner, 24 = center
+  progress: number; // seat-relative: 0 = house; center = 6 * board sides
 }
 
 export interface Player {

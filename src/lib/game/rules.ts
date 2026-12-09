@@ -7,7 +7,7 @@ import {
   pieces_at_coord,
 } from "./movement";
 import { grants_extra_turn } from "./shells";
-import { HOME_INDEX } from "./constants";
+import { board_for_player_count, type Board } from "./board";
 
 export type Action =
   | { kind: "move" | "move_pair"; piece_id: string; target_progress: number }
@@ -34,8 +34,9 @@ function captured_on_landing(
   moving_piece: Piece,
   coord: GridCoord,
   moving_pair?: [string, string],
+  board?: Board,
 ): Piece[] {
-  if (is_safe_coord(coord)) return [];
+  if (is_safe_coord(coord, board)) return [];
   return pieces_at_coord(state, coord).filter((occupant) => {
     if (occupant.player_index === moving_piece.player_index) return false;
     if (moving_pair) return true;
@@ -48,16 +49,18 @@ export function compute_valid_actions(state: GameState): Action[] {
 
   const value = state.shell_value;
   const player = state.players[state.current_player];
+  const board = board_for_player_count(state.players.length);
+  const home_index = board.outer.length + board.inner.length;
   const actions: Action[] = [];
 
   for (const piece of player.pieces) {
-    if (piece.progress === HOME_INDEX) continue;
+    if (piece.progress === home_index) continue;
 
     const pair = pair_for_piece(state, piece.id);
     if (pair && pair[0] !== piece.id) continue; // one action moves both pieces
     if (pair && value % 2 !== 0) continue;
 
-    const target = advance_progress(piece, pair ? value / 2 : value, player.has_captured);
+    const target = advance_progress(piece, pair ? value / 2 : value, player.has_captured, board);
     if (target === null) continue;
     actions.push({
       kind: pair ? "move_pair" : "move",
@@ -96,13 +99,15 @@ export function apply_action(state: GameState, action: Action): ActionResult {
   const next: GameState = structuredClone(state);
   const piece = find_piece(next, action.piece_id);
   const player = next.players[piece.player_index];
+  const board = board_for_player_count(next.players.length);
+  const home_index = board.outer.length + board.inner.length;
   const moving_pair: [string, string] | undefined = action.kind === "start_pair"
     ? [piece.id, action.partner_id]
     : action.kind === "move_pair" ? pair_for_piece(next, piece.id) : undefined;
   if (action.kind === "start_pair") next.pairs.push([piece.id, action.partner_id]);
   const target = action.target_progress;
-  const coord = path_for_player(piece.seat_index ?? piece.player_index)[target];
-  const captured = captured_on_landing(next, piece, coord, moving_pair);
+  const coord = path_for_player(piece.seat_index ?? piece.player_index, board.sides)[target];
+  const captured = captured_on_landing(next, piece, coord, moving_pair, board);
 
   piece.progress = target;
   if (moving_pair) find_piece(next, moving_pair[1]).progress = target;
@@ -112,7 +117,7 @@ export function apply_action(state: GameState, action: Action): ActionResult {
     next.pairs = next.pairs.filter((pair) => !captured.some((p) => pair.includes(p.id)));
   }
 
-  if (action.kind === "move" && !is_house_coord(coord) && target !== HOME_INDEX) {
+  if (action.kind === "move" && !is_house_coord(coord, board) && target !== home_index) {
     const partner = player.pieces.find((other) =>
       other.id !== piece.id &&
       other.progress === target &&
@@ -121,8 +126,8 @@ export function apply_action(state: GameState, action: Action): ActionResult {
     if (partner) next.pairs.push([partner.id, piece.id]);
   }
 
-  const reached_home = target === HOME_INDEX;
-  if (moving_pair && (is_house_coord(coord) || reached_home)) {
+  const reached_home = target === home_index;
+  if (moving_pair && (is_house_coord(coord, board) || reached_home)) {
     next.pairs = next.pairs.filter((pair) => !pair.includes(moving_pair[0]));
   }
 
@@ -131,7 +136,7 @@ export function apply_action(state: GameState, action: Action): ActionResult {
     next.extra_turn_queue += 1;
   }
 
-  if (player.pieces.every((p) => p.progress === HOME_INDEX)) next.winner = player.index;
+  if (player.pieces.every((p) => p.progress === home_index)) next.winner = player.index;
 
   return {
     state: next,
@@ -149,6 +154,8 @@ export function player_pieces_finished_count(
   state: GameState,
   player_index: number,
 ): number {
-  return state.players[player_index].pieces.filter((p) => p.progress === HOME_INDEX)
+  const board = board_for_player_count(state.players.length);
+  return state.players[player_index].pieces.filter((p) =>
+    p.progress === board.outer.length + board.inner.length)
     .length;
 }

@@ -11,12 +11,12 @@ export const PLAYER_COLORS = [
   "#8ce0c0", // secondary (left player)
   "#6cadd7", // accent (bottom player)
   "#b083d8", // fourth player, not in core theme, kept muted
+  "#c8575e", // fifth
+  "#d69b32", // sixth
 ] as const;
 
 export const COLOR_CHOICES = [
   ...PLAYER_COLORS,
-  "#c8575e", // red
-  "#d69b32", // gold
   "#4f9b72", // green
   "#da7c9f", // pink
 ] as const;

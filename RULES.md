@@ -1,10 +1,12 @@
 # Rules implemented in Kaudi
 
-This is the local 2–4 player variant implemented by the game. Other Kaudi /
+This is the local 2–6 player variant implemented by the game. Other Kaudi /
 Chowka Bara variants may use different starting, capture, and finish rules.
 
 - Players take turns in seat order. Two players use opposite houses (Top and
-  Bottom); three use Top, Left, and Bottom; four use all houses. Each has four pieces.
+  Bottom); three use Top, Left, and Bottom; four use all square houses. Five
+  players use a pentagon and six use a hexagon, with one house per side.
+  Each has four pieces. Solo play uses the square and an opposing computer.
 - Four cowrie shells are tossed. One, two, or three slit sides up score
   1, 2, or 3. All slit sides down score **4 (Chowka)**; all slit sides up
   score **8 (Ashta)**.
@@ -15,13 +17,14 @@ Chowka Bara variants may use different starting, capture, and finish rules.
   has not captured an opponent yet, their pieces keep circling instead of
   turning toward the center.
 - After that player's first capture and a complete outer circuit, their
-  pieces can turn into the eight-square inner ring. They circle it in the
+  pieces can turn into the inner ring (eight spaces on the square, ten on the
+  pentagon, twelve on the hexagon). They circle it in the
   opposite direction, ending at the square on their own house's side of
   the center. Only then can they enter the center. Reaching the center
   requires the exact move value; overshooting is not allowed. The first
   player to bring all four pieces home wins.
-- A landing on a marked house or the center cannot capture. A lone opponent
-  on another square is sent back to its starting area. Passing over an
+- A landing on a marked house or the center cannot capture. Opposing singles
+  on another square are sent back to their starting houses. Passing over an
   occupied square is allowed.
 - Two of your pieces meeting on a non-house square form a pair. A third
   piece can share that square without joining the pair. A pair moves
@@ -44,5 +47,5 @@ Chowka Bara variants may use different starting, capture, and finish rules.
   the turn and discard all pending rolls. Rolls with no legal move are passed.
 
 The game saves locally in the browser. The welcome page can continue a saved
-game or set up a new 2–4 player game with custom names and distinct colors.
+ game or set up a new 2–6 player game with custom names and distinct colors.
 Restart clears the current game and returns to the welcome page.

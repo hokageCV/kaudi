@@ -1,19 +1,18 @@
 import type { GameState, Player } from "./types";
 import { PATH_VERSION, PIECES_PER_PLAYER, STATE_VERSION } from "./constants";
 import { PLAYER_COLORS, PLAYER_NAMES } from "./constants";
+import { board_for_player_count } from "./board";
 import { roll_shells, grants_extra_turn } from "./shells";
 import { compute_valid_actions, apply_action, type Action } from "./rules";
 
 const STREAK_FORFEIT_LIMIT = 3;
 
 export function create_initial_state(player_count = 4): GameState {
-  if (!Number.isInteger(player_count) || player_count < 2 || player_count > 4) {
-    throw new Error("Kaudi needs 2–4 players");
-  }
-  const seats = player_count === 2 ? [0, 2] : [0, 1, 2, 3].slice(0, player_count);
+  const board = board_for_player_count(player_count);
+  const seats = player_count === 2 ? [0, 2] : Array.from({ length: player_count }, (_, i) => i);
   const players: Player[] = Array.from({ length: player_count }, (_, index) => ({
     index,
-    name: PLAYER_NAMES[seats[index]],
+    name: board.sides === 4 ? PLAYER_NAMES[seats[index]] : `Player ${index + 1}`,
     color: PLAYER_COLORS[seats[index]],
     controller: "human",
     has_captured: false,

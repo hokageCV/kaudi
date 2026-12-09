@@ -1,5 +1,6 @@
 import type { GameState } from "./types";
 import { HOME_INDEX, PATH_VERSION, PIECES_PER_PLAYER, STATE_VERSION } from "./constants";
+import { board_for_player_count } from "./board";
 import { coord_for_piece, is_house_coord } from "./movement";
 import { score_faces } from "./shells";
 
@@ -11,7 +12,14 @@ function is_record(value: unknown): value is Record<string, unknown> {
 
 function is_saved_state(value: unknown): value is GameState {
   if (!is_record(value) || !Array.isArray(value.players) ||
-      value.players.length < 2 || value.players.length > 4) return false;
+      value.players.length < 2 || value.players.length > 6) return false;
+  const player_count = value.players.length;
+  const board = board_for_player_count(player_count);
+  const home_index = board.outer.length + board.inner.length;
+  // Only square boards predate the current save versions.
+  if (player_count > 4 && (value.path_version === undefined ||
+      value.state_version === undefined || value.pairs === undefined ||
+      value.banked_rolls === undefined)) return false;
   if (value.path_version !== undefined && value.path_version !== PATH_VERSION) return false;
   if (value.state_version !== undefined && value.state_version !== STATE_VERSION) return false;
   if (!Number.isInteger(value.current_player) || (value.current_player as number) < 0 ||
@@ -38,8 +46,7 @@ function is_saved_state(value: unknown): value is GameState {
   if (value.winner !== null && (!Number.isInteger(value.winner) ||
       (value.winner as number) < 0 || (value.winner as number) >= value.players.length)) return false;
 
-  const player_count = value.players.length;
-  const seats = player_count === 2 ? [0, 2] : [0, 1, 2, 3].slice(0, player_count);
+  const seats = player_count === 2 ? [0, 2] : Array.from({ length: player_count }, (_, i) => i);
   const players_valid = value.players.every((player, index) =>
     is_record(player) &&
     player.index === index &&
@@ -57,7 +64,7 @@ function is_saved_state(value: unknown): value is GameState {
         (player_count === 4 && piece.seat_index === undefined)) &&
       Number.isInteger(piece.progress) &&
       (piece.progress as number) >= (value.state_version === undefined ? -1 : 0) &&
-      (piece.progress as number) <= (value.path_version === undefined ? 17 : HOME_INDEX),
+      (piece.progress as number) <= (value.path_version === undefined ? 17 : home_index),
     ),
   );
   if (!players_valid) return false;
@@ -76,7 +83,7 @@ function is_saved_state(value: unknown): value is GameState {
     const second = pieces.find((piece) => piece.id === pair[1]);
     if (!first || !second || first.player_index !== second.player_index ||
         first.progress < 0 ||
-        first.progress === (value.path_version === undefined ? 17 : HOME_INDEX) ||
+        first.progress === (value.path_version === undefined ? 17 : home_index) ||
         first.progress !== second.progress) return false;
     seen.add(pair[0]);
     seen.add(pair[1]);
@@ -96,13 +103,15 @@ function migrate_path(state: GameState): void {
 }
 
 function restore_legacy_pairs(state: GameState): void {
-  if (state.pairs) return;
-  state.pairs = [];
+  const board = board_for_player_count(state.players.length);
+  if (state.pairs && board.sides === 4) return;
+  state.pairs ??= [];
   for (const player of state.players) {
     for (const piece of player.pieces) {
       if (piece.progress < 0) continue;
-      const coord = coord_for_piece(piece);
-      if (piece.progress === HOME_INDEX || is_house_coord(coord) ||
+      const coord = coord_for_piece(piece, board);
+      if (piece.progress === board.outer.length + board.inner.length ||
+          is_house_coord(coord, board) ||
           state.pairs.some((pair) => pair.includes(piece.id))) continue;
       const partner = player.pieces.find((other) =>
         other.id !== piece.id &&
@@ -126,8 +135,9 @@ function migrate_start(state: GameState): void {
 
 function detach_pairs_on_houses(state: GameState): void {
   const pieces = new Map(state.players.flatMap((player) => player.pieces).map((piece) => [piece.id, piece]));
+  const board = board_for_player_count(state.players.length);
   state.pairs = state.pairs.filter(([first_id]) =>
-    !is_house_coord(coord_for_piece(pieces.get(first_id)!)));
+    !is_house_coord(coord_for_piece(pieces.get(first_id)!, board), board));
 }
 
 function restore_shell_faces(state: GameState): void {

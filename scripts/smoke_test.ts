@@ -42,7 +42,7 @@ let max_rolls_seen = 0;
 let timeouts = 0;
 
 for (let i = 0; i < GAMES; i++) {
-  const result = simulate_one_game(2 + i % 3);
+  const result = simulate_one_game(2 + i % 5);
   if (result.winner !== null) {
     wins++;
     max_rolls_seen = Math.max(max_rolls_seen, result.rolls);

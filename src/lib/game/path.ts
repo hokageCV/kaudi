@@ -1,62 +1,23 @@
 import type { GridCoord } from "./types";
-
-// Perimeter of the 5x5 board, anti-clockwise, starting at the top-middle safe cell.
-// 16 cells total (perimeter of a 5x5 grid = 4*5 - 4 = 16).
-const OUTER_PATH: GridCoord[] = [
-  { row: 0, col: 2 }, // 0  top house    — player 0 start
-  { row: 0, col: 1 }, // 1
-  { row: 0, col: 0 }, // 2
-  { row: 1, col: 0 }, // 3
-  { row: 2, col: 0 }, // 4  left house   — player 1 start
-  { row: 3, col: 0 }, // 5
-  { row: 4, col: 0 }, // 6
-  { row: 4, col: 1 }, // 7
-  { row: 4, col: 2 }, // 8  bottom house — player 2 start
-  { row: 4, col: 3 }, // 9
-  { row: 4, col: 4 }, // 10
-  { row: 3, col: 4 }, // 11
-  { row: 2, col: 4 }, // 12 right house  — player 3 start
-  { row: 1, col: 4 }, // 13
-  { row: 0, col: 4 }, // 14
-  { row: 0, col: 3 }, // 15
-];
-
-const START_INDEX = [0, 4, 8, 12] as const;
-
-// Top player's inner lap: enter from the top-right corner of the inner box,
-// circle clockwise, and finish directly below the top house.
-const TOP_INNER_PATH: GridCoord[] = [
-  { row: 1, col: 3 },
-  { row: 2, col: 3 },
-  { row: 3, col: 3 },
-  { row: 3, col: 2 },
-  { row: 3, col: 1 },
-  { row: 2, col: 1 },
-  { row: 1, col: 1 },
-  { row: 1, col: 2 },
-];
-
-const CENTER: GridCoord = { row: 2, col: 2 };
-
-function rotate_to_player(coord: GridCoord, player_index: number): GridCoord {
-  let result = coord;
-  for (let i = 0; i < player_index; i++) {
-    result = { row: 4 - result.col, col: result.row };
-  }
-  return result;
-}
+import { board_for_sides, type Board } from "./board";
 
 /**
- * Full path for a player, index 0 = their starting house, index 24 = center.
- * Index 0-15: outer loop, rotated so this player's house is position 0.
- * Index 16-23: inner loop, ending on the side of this player's house.
+ * A seat-relative route. Outer progress covers every outer cell once; after
+ * capture, the next step enters the inner ring beside the seat's house.
+ * The last inner cell is directly inside that house, then comes the center.
  */
-export function path_for_player(player_index: number): GridCoord[] {
-  const start = START_INDEX[player_index];
-  const rotated_outer = Array.from(
-    { length: 16 },
-    (_, i) => OUTER_PATH[(start + i) % 16],
-  );
-  const inner = TOP_INNER_PATH.map((coord) => rotate_to_player(coord, player_index));
-  return [...rotated_outer, ...inner, CENTER];
+export function path_for_seat(board: Board, seat: number): GridCoord[] {
+  if (!Number.isInteger(seat) || seat < 0 || seat >= board.sides) {
+    throw new Error("invalid board seat");
+  }
+  const outer = Array.from({ length: board.outer.length }, (_, index) =>
+    board.outer[(4 * seat + index) % board.outer.length]);
+  const inner = Array.from({ length: board.inner.length }, (_, index) =>
+    board.inner[(board.inner.length - 2 * seat + index) % board.inner.length]);
+  return [...outer, ...inner, board.center];
+}
+
+/** Square route by default, preserving existing 2–4-player coordinates. */
+export function path_for_player(seat: number, sides: 4 | 5 | 6 = 4): GridCoord[] {
+  return path_for_seat(board_for_sides(sides), seat);
 }
