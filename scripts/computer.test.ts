@@ -71,6 +71,32 @@ test("computer selects a playable pending roll before tossing again", () => {
   assert.equal(choose_computer_step(select_roll(state, 0))?.kind, "move");
 });
 
+test("computer prefers a stronger banked move to an available current move", () => {
+  const state = computer_game();
+  state.shell_value = 1;
+  state.banked_rolls = [{ value: 2, faces: [false, false, true, true] }];
+  state.players[0].pieces[0].progress = 10; // bottom's second non-house square
+  assert.deepEqual(choose_computer_step(state), { kind: "select", index: 0 });
+  const step = choose_computer_step(select_roll(state, 0))!;
+  assert.equal(step.kind, "move");
+  if (step.kind !== "move") throw new Error("expected a move");
+  assert.equal(step.action.target_progress, 2);
+  assert.equal(play_action(select_roll(state, 0), step.action).captured_count, 1);
+});
+
+test("computer avoids an immediate capture when a safe advance is available", () => {
+  const state = computer_game();
+  state.shell_value = 1;
+  state.players[1].has_captured = true;
+  state.players[1].pieces[1].progress = 3;
+  for (const piece of state.players[1].pieces.slice(2)) piece.progress = HOME_INDEX;
+  state.players[0].pieces[0].progress = 8; // can capture bottom's first step on a 1
+  assert.deepEqual(choose_computer_step(state), {
+    kind: "move",
+    action: { kind: "move", piece_id: "p1-1", target_progress: 4 },
+  });
+});
+
 test("resuming a saved computer roll permits the next action and bonus turns", () => {
   const state = computer_game();
   state.shell_value = 4;
