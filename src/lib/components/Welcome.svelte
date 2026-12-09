@@ -9,6 +9,28 @@
   }
 
   let { has_saved_game, onnew, oncontinue }: Props = $props();
+  let share_status = $state("");
+
+  async function share_page() {
+    const share_data = {
+      title: "Kaudi",
+      text: "Play Kaudi, a pass-and-play board game.",
+      url: window.location.href,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(share_data);
+      } else {
+        await navigator.clipboard.writeText(share_data.url);
+        share_status = "Link copied";
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") {
+        share_status = "Could not share";
+      }
+    }
+  }
 </script>
 
 <main class="min-h-screen overflow-hidden bg-background text-text">
@@ -72,5 +94,18 @@
       </div>
     </div>
 
+    <footer class="flex items-center justify-between border-t border-text/20 pt-4">
+      <span class="text-xs text-text/60">A game to play together.</span>
+      <div class="flex items-center gap-3">
+        <span class="text-xs text-text/65" aria-live="polite">{share_status}</span>
+        <button
+          type="button"
+          class="min-h-10 rounded-full border border-primary/45 px-5 text-sm font-semibold transition hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          onclick={share_page}
+        >
+          Share Kaudi <span aria-hidden="true">↗</span>
+        </button>
+      </div>
+    </footer>
   </div>
 </main>
