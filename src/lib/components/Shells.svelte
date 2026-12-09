@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import Cowrie from "./Cowrie.svelte";
+  import Cowries3D from "./Cowries3D.svelte";
   import { can_roll } from "../game/game";
   import { game_store } from "../stores/game.svelte";
   import { play_sound } from "../game/sounds";
@@ -45,10 +45,8 @@
 </script>
 
 <div class="flex flex-col items-center gap-2">
-  <div class="flex gap-2 rounded-full border border-primary/10 bg-primary/5 px-4 py-2 shadow-inner">
-    {#each { length: 4 }, i (i)}
-      <Cowrie index={i} full={game_state.shell_faces?.[i] ?? null} rolling={is_rolling} />
-    {/each}
+  <div class="rounded-full border border-primary/10 bg-primary/5 px-4 py-2 shadow-inner">
+    <Cowries3D faces={game_state.shell_faces} rolling={is_rolling} />
   </div>
 
   <div aria-live="polite" class="text-sm min-h-5">
