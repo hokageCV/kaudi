@@ -14,7 +14,7 @@
   async function share_page() {
     const share_data = {
       title: "Kaudi",
-      text: "Play Kaudi, a pass-and-play board game.",
+       text: "Play Kaudi against the computer or with friends.",
       url: window.location.href,
     };
 
@@ -37,7 +37,7 @@
   <div class="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-7 sm:px-10 lg:px-16">
     <header class="flex items-center justify-between border-b border-text/20 pb-5">
       <span class="font-serif text-xl tracking-[.15em]">KAUDI</span>
-      <span class="text-[.65rem] font-semibold uppercase tracking-[.25em] text-primary">Pass & play · 2–4 players</span>
+       <span class="text-[.65rem] font-semibold uppercase tracking-[.25em] text-primary">Solo or pass & play</span>
     </header>
 
     <div class="grid flex-1 items-center gap-10 py-12 lg:grid-cols-[1fr_.9fr] lg:gap-16">
@@ -95,7 +95,7 @@
     </div>
 
     <footer class="flex items-center justify-between border-t border-text/20 pt-4">
-      <span class="text-xs text-text/60">A game to play together.</span>
+       <span class="text-xs text-text/60">A game to play your way.</span>
       <div class="flex items-center gap-3">
         <span class="text-xs text-text/65" aria-live="polite">{share_status}</span>
         <button

@@ -54,6 +54,7 @@
     color: player.color,
     coord: path_for_player(player.pieces[0].seat_index ?? player.index)[0],
   })));
+  const computer_turn = $derived(game_store.state.players[game_store.state.current_player].controller === "computer");
 
   let selected_start_piece = $state<string | null>(null);
   let pairing = $state(false);
@@ -70,6 +71,7 @@
   );
 
   function can_act(piece_id: string): boolean {
+    if (computer_turn) return false;
     const pair = pair_for_piece(game_store.state, piece_id);
     if (pairing) return starting_pair_actions.some((action) =>
       action.piece_id === piece_id || action.partner_id === piece_id);
@@ -78,6 +80,7 @@
   }
 
   function handle_click(piece_id: string) {
+    if (computer_turn) return;
     if (pairing) {
       if (selected_start_piece === piece_id) {
         selected_start_piece = null;
@@ -109,7 +112,7 @@
         aria-current={active ? "true" : undefined}
       >
         <span class="h-3 w-3 shrink-0 rounded-full border border-text/20" style:background-color={player.color} aria-hidden="true"></span>
-        <span class="min-w-0 truncate" title={player.name}>{player.name}</span>
+         <span class="min-w-0 truncate" title={player.name}>{player.name}{player.controller === "computer" ? " · Computer" : ""}</span>
       </div>
     {/each}
   </div>
@@ -162,7 +165,7 @@
       {/each}
     </div>
   </div>
-  {#if starting_pair_actions.length > 0}
+   {#if starting_pair_actions.length > 0 && !computer_turn}
     <button
       type="button"
       class="mt-2 block mx-auto rounded-md px-3 py-2 text-sm bg-secondary/30 hover:bg-secondary/50"

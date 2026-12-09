@@ -1,14 +1,15 @@
 # Kaudi
 
-A 2–4 player, local pass-and-play cowrie-shell board game. No accounts, server,
+A local cowrie-shell board game for one person against a computer or 2–4 people sharing a device. No accounts, server,
 or network connection are needed after the site loads.
 
 ![Kaudi welcome page](screenshots/hero.png)
 
 ## Play
 
-Open the welcome page, set up two to four names and distinct piece colors, or
-continue a saved game. Pass the device to the player whose house is highlighted. Roll the shells,
+Open the welcome page, choose one to four human players, or continue a saved
+game. With one human, you play from Top against the computer at Bottom.
+Otherwise, pass the device to the player whose house is highlighted. Roll the shells,
 then select one of the highlighted pieces on the board. Pieces start on their
 home squares and can move immediately on any roll. A 4 or 8 lets you roll
 again before moving; choose pending rolls in any order. Two pieces meeting outside

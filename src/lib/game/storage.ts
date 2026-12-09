@@ -45,6 +45,7 @@ function is_saved_state(value: unknown): value is GameState {
     player.index === index &&
     typeof player.name === "string" &&
     typeof player.color === "string" &&
+    (player.controller === undefined || player.controller === "human" || player.controller === "computer") &&
     typeof player.has_captured === "boolean" &&
     Array.isArray(player.pieces) &&
     player.pieces.length === PIECES_PER_PLAYER &&
@@ -60,6 +61,7 @@ function is_saved_state(value: unknown): value is GameState {
     ),
   );
   if (!players_valid) return false;
+  if (value.players.filter((player) => player.controller === "computer").length > 1) return false;
 
   // Saves created before pairing was introduced have no pairs field.
   if (value.pairs === undefined) return true;
@@ -163,6 +165,7 @@ export function load_state(): GameState | null {
     detach_pairs_on_houses(parsed);
     restore_shell_faces(parsed);
     restore_banked_rolls(parsed);
+    for (const player of parsed.players) player.controller ??= "human";
     return parsed;
   } catch {
     return null;

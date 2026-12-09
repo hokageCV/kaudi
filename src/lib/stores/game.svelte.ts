@@ -89,8 +89,10 @@ function make_game_store() {
     has_saved_game = true;
   }
 
-  function start_game(players: { name: string; color: string }[]) {
+  function start_game(players: { name: string; color: string; controller: "human" | "computer" }[]) {
     if (players.length < 2 || players.length > 4 ||
+        players.filter((player) => player.controller === "computer").length > 1 ||
+        players.some((player) => player.controller !== "human" && player.controller !== "computer") ||
         players.some((player) => !player.name.trim() || player.name.trim().length > 20 ||
           !COLOR_CHOICES.includes(player.color as typeof COLOR_CHOICES[number])) ||
         new Set(players.map((player) => player.name.trim().toLocaleLowerCase())).size !== players.length ||
@@ -101,6 +103,7 @@ function make_game_store() {
     for (let index = 0; index < players.length; index++) {
       next.players[index].name = players[index].name.trim();
       next.players[index].color = players[index].color;
+      next.players[index].controller = players[index].controller;
     }
     state = next;
     valid_actions = [];

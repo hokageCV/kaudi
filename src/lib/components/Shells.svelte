@@ -12,12 +12,13 @@
   let { onrestart }: Props = $props();
   const game_state = $derived(game_store.state);
   const roll_available = $derived(can_roll(game_state));
+  const computer_turn = $derived(game_state.players[game_state.current_player].controller === "computer");
   let is_rolling = $state(false);
   let roll_timeout: ReturnType<typeof setTimeout> | undefined;
   let restart_dialog: HTMLDialogElement;
 
   function handle_roll_click() {
-    if (!roll_available || is_rolling) return;
+    if (!roll_available || is_rolling || computer_turn) return;
     play_sound("roll");
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       game_store.roll();
@@ -53,7 +54,9 @@
   <div aria-live="polite" class="text-sm min-h-5">
     {#if is_rolling}
       Tossing shells…
-    {:else if game_state.shell_value !== null && game_state.winner === null}
+     {:else if computer_turn && game_state.winner === null}
+       {game_state.players[game_state.current_player].name} is playing…
+     {:else if game_state.shell_value !== null && game_state.winner === null}
       Choose a piece for {game_state.shell_value}{game_state.extra_turn_queue > 0 ? ", or roll again" : ""}
     {/if}
   </div>
@@ -61,13 +64,14 @@
   {#if game_state.shell_value !== null && game_state.banked_rolls.length > 0 && game_state.winner === null}
     <div class="flex flex-wrap items-center justify-center gap-2 text-sm" aria-label="Pending rolls">
       <span>Pending:</span>
-      <button type="button" class="rounded-full border-2 border-primary bg-primary/15 px-3 py-1 min-h-9"
-        aria-label="Selected roll {game_state.shell_value}" aria-pressed="true">
+       <button type="button" class="rounded-full border-2 border-primary bg-primary/15 px-3 py-1 min-h-9"
+         aria-label="Selected roll {game_state.shell_value}" aria-pressed="true" disabled={computer_turn}>
         {game_state.shell_value}
       </button>
       {#each game_state.banked_rolls as roll, index (index)}
         <button type="button" class="rounded-full border-2 border-text/30 px-3 py-1 min-h-9 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
-          aria-label="Use roll {roll.value}" aria-pressed="false"
+           aria-label="Use roll {roll.value}" aria-pressed="false"
+           disabled={computer_turn}
           onclick={() => game_store.use_roll(index)}>
           {roll.value}
         </button>
@@ -78,7 +82,7 @@
   <button
     type="button"
     class="text-sm px-4 py-1.5 rounded-md bg-primary text-background disabled:opacity-40 min-h-11"
-    disabled={!roll_available || is_rolling}
+     disabled={!roll_available || is_rolling || computer_turn}
     onclick={handle_roll_click}
   >
     Roll shells

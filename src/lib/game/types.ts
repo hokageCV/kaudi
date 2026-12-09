@@ -16,6 +16,7 @@ export interface Player {
   index: number;
   name: string;
   color: string;
+  controller: "human" | "computer";
   pieces: Piece[]; // always 4
   has_captured: boolean; // gates entry to the inner path, see RULES.md
 }

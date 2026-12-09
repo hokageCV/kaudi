@@ -15,6 +15,7 @@ export function create_initial_state(player_count = 4): GameState {
     index,
     name: PLAYER_NAMES[seats[index]],
     color: PLAYER_COLORS[seats[index]],
+    controller: "human",
     has_captured: false,
     pieces: Array.from({ length: PIECES_PER_PLAYER }, (_, piece_i) => ({
       id: `p${index}-${piece_i}`,

@@ -74,6 +74,30 @@ test("custom player names and colors survive a saved game", () => {
   assert.equal(restored?.players[0].color, "#4f9b72");
 });
 
+test("computer controller survives reload; old saves default to human", () => {
+  values.clear();
+  const state = create_initial_state(2);
+  state.players[1].controller = "computer";
+  state.current_player = 1;
+  state.shell_value = 2;
+  save_state(state);
+  assert.equal(load_state()?.players[1].controller, "computer");
+  assert.equal(resume_game(load_state()!).state.current_player, 1);
+
+  const legacy = JSON.parse(JSON.stringify(state));
+  for (const player of legacy.players) delete player.controller;
+  values.set("kaudi-save", JSON.stringify(legacy));
+  assert.deepEqual(load_state()?.players.map((player) => player.controller), ["human", "human"]);
+});
+
+test("unknown saved controllers are rejected", () => {
+  values.clear();
+  const state = create_initial_state(2);
+  (state.players[1] as { controller: string }).controller = "robot";
+  save_state(state);
+  assert.equal(load_state(), null);
+});
+
 test("two- and three-player games resume with their chosen houses", () => {
   for (const count of [2, 3]) {
     values.clear();
