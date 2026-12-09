@@ -63,7 +63,10 @@ export function can_roll(state: GameState): boolean {
  * Chowka/Ashta forfeit (RULES.md): if triggered, the turn is forfeited and
  * passed on immediately, with shell_value left null.
  */
-export function roll_for_current_player(state: GameState): GameState {
+export function roll_for_current_player(
+  state: GameState,
+  toss?: ReturnType<typeof roll_shells>,
+): GameState {
   if (!can_roll(state)) return state;
 
   const next = structuredClone(state);
@@ -71,7 +74,7 @@ export function roll_for_current_player(state: GameState): GameState {
     next.banked_rolls.push({ value: next.shell_value, faces: next.shell_faces ?? [] });
   }
   if (next.extra_turn_queue > 0) next.extra_turn_queue -= 1;
-  const { value, full_faces } = roll_shells();
+  const { value, full_faces } = toss ?? roll_shells();
   next.shell_value = value;
   next.shell_faces = full_faces;
   next.streak_count = grants_extra_turn(value) ? next.streak_count + 1 : 0;

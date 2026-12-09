@@ -452,6 +452,13 @@ test("shell rolls only produce the documented values", () => {
   }
 });
 
+test("a prepared toss lands on its chosen faces", () => {
+  const toss = { full_faces: [false, true, false, true], value: 2 };
+  const state = roll_for_current_player(create_initial_state(), toss);
+  assert.deepEqual(state.shell_faces, toss.full_faces);
+  assert.equal(state.shell_value, toss.value);
+});
+
 test("one to three slits score 1–3, all slits down score 4, and all up score 8", () => {
   const random = Math.random;
   try {

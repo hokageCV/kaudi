@@ -4,6 +4,7 @@
   import { can_roll } from "../game/game";
   import { game_store } from "../stores/game.svelte";
   import { play_sound } from "../game/sounds";
+  import { roll_shells } from "../game/shells";
 
   interface Props {
     onrestart: () => void;
@@ -14,6 +15,7 @@
   const roll_available = $derived(can_roll(game_state));
   const computer_turn = $derived(game_state.players[game_state.current_player].controller === "computer");
   let is_rolling = $state(false);
+  let pending_toss = $state<ReturnType<typeof roll_shells> | null>(null);
   let roll_timeout: ReturnType<typeof setTimeout> | undefined;
   let restart_dialog: HTMLDialogElement;
 
@@ -24,10 +26,13 @@
       game_store.roll();
       return;
     }
+    pending_toss = roll_shells();
     is_rolling = true;
     roll_timeout = setTimeout(() => {
+      const toss = pending_toss;
       is_rolling = false;
-      game_store.roll();
+      pending_toss = null;
+      game_store.roll(toss ?? undefined);
       roll_timeout = undefined;
     }, 1100);
   }
@@ -37,6 +42,7 @@
     clearTimeout(roll_timeout);
     roll_timeout = undefined;
     is_rolling = false;
+    pending_toss = null;
     game_store.restart();
     onrestart();
   }
@@ -46,7 +52,7 @@
 
 <div class="flex flex-col items-center gap-2">
   <div class="rounded-full border border-primary/10 bg-primary/5 px-4 py-2 shadow-inner">
-    <Cowries3D faces={game_state.shell_faces} rolling={is_rolling} />
+    <Cowries3D faces={game_state.shell_faces} landing_faces={pending_toss?.full_faces ?? null} rolling={is_rolling} />
   </div>
 
   <div aria-live="polite" class="text-sm min-h-5">

@@ -12,6 +12,7 @@ import { COLOR_CHOICES } from "../game/constants";
 import type { Action } from "../game/rules";
 import type { GameState } from "../game/types";
 import { play_sound } from "../game/sounds";
+import { roll_shells } from "../game/shells";
 
 function make_game_store() {
   const saved = load_state();
@@ -22,13 +23,13 @@ function make_game_store() {
   let no_moves_last_roll = $state(false);
   let last_message = $state("");
 
-  function roll() {
+  function roll(toss?: ReturnType<typeof roll_shells>) {
     if (!can_roll(state)) return;
     no_moves_last_roll = false;
     last_message = "";
 
     const roller_index = state.current_player;
-    const rolled = roll_for_current_player($state.snapshot(state));
+    const rolled = roll_for_current_player($state.snapshot(state), toss);
 
     if (rolled.shell_value === null) {
       // forfeited via three-in-a-row

@@ -4,14 +4,15 @@
 
   interface Props {
     faces: boolean[] | null;
+    landing_faces: boolean[] | null;
     rolling: boolean;
   }
 
-  let { faces, rolling }: Props = $props();
+  let { faces, landing_faces, rolling }: Props = $props();
   let canvas: HTMLCanvasElement;
   let ready = $state(false);
   let display = $state<{
-    update: (faces: boolean[] | null, rolling: boolean) => void;
+    update: (faces: boolean[] | null, landing_faces: boolean[] | null, rolling: boolean) => void;
     dispose: () => void;
   } | null>(null);
 
@@ -44,7 +45,7 @@
   });
 
   $effect(() => {
-    display?.update(faces, rolling);
+    display?.update(faces, landing_faces, rolling);
   });
 </script>
 
