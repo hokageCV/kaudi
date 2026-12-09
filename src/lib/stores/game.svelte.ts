@@ -92,8 +92,7 @@ function make_game_store() {
 
   function start_game(players: { name: string; color: string; controller: "human" | "computer" }[]) {
     if (players.length < 2 || players.length > 6 ||
-        players.filter((player) => player.controller === "computer").length > 1 ||
-        (players.length > 4 && players.some((player) => player.controller === "computer")) ||
+        !players.some((player) => player.controller === "human") ||
         players.some((player) => player.controller !== "human" && player.controller !== "computer") ||
         players.some((player) => !player.name.trim() || player.name.trim().length > 20 ||
           !COLOR_CHOICES.includes(player.color as typeof COLOR_CHOICES[number])) ||

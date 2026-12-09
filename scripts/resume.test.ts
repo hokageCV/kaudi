@@ -90,6 +90,31 @@ test("computer controller survives reload; old saves default to human", () => {
   assert.deepEqual(load_state()?.players.map((player) => player.controller), ["human", "human"]);
 });
 
+test("multiple computer seats survive reload on square and polygon boards", () => {
+  for (const count of [2, 4, 5, 6]) {
+    values.clear();
+    const state = create_initial_state(count);
+    for (const player of state.players.slice(1)) player.controller = "computer";
+    state.current_player = count - 1;
+    state.shell_value = 2;
+    save_state(state);
+
+    const restored = load_state();
+    assert.ok(restored);
+    assert.deepEqual(restored.players.map((player) => player.controller),
+      ["human", ...Array(count - 1).fill("computer")]);
+    assert.equal(resume_game(restored).state.current_player, count - 1);
+  }
+});
+
+test("saved games need a human seat", () => {
+  values.clear();
+  const state = create_initial_state(5);
+  for (const player of state.players) player.controller = "computer";
+  save_state(state);
+  assert.equal(load_state(), null);
+});
+
 test("unknown saved controllers are rejected", () => {
   values.clear();
   const state = create_initial_state(2);

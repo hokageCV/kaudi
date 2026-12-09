@@ -68,7 +68,7 @@ function is_saved_state(value: unknown): value is GameState {
     ),
   );
   if (!players_valid) return false;
-  if (value.players.filter((player) => player.controller === "computer").length > 1) return false;
+  if (!value.players.some((player) => player.controller === "human" || player.controller === undefined)) return false;
 
   // Saves created before pairing was introduced have no pairs field.
   if (value.pairs === undefined) return true;

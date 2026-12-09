@@ -18,6 +18,21 @@ test("computer waits for its turn and rolls when no score is selected", () => {
   assert.equal(choose_computer_step(state), null);
 });
 
+test("consecutive computer seats take turns on a six-player board", () => {
+  const state = create_initial_state(6);
+  state.players[1].controller = "computer";
+  state.players[2].controller = "computer";
+  state.current_player = 1;
+  state.shell_value = 1;
+
+  const step = choose_computer_step(state, () => 0);
+  assert.equal(step?.kind, "move");
+  if (!step || step.kind !== "move") throw new Error("expected a move");
+  const next = play_action(state, step.action).state;
+  assert.equal(next.current_player, 2);
+  assert.deepEqual(choose_computer_step(next), { kind: "roll" });
+});
+
 test("computer chooses a capture over an ordinary move", () => {
   const state = computer_game();
   state.shell_value = 1;

@@ -12,22 +12,32 @@
   let players = $state(PLAYER_NAMES.map((name, index) => ({
     name,
     color: PLAYER_COLORS[index] as string,
+    controller: "human" as "human" | "computer",
   })));
   let polygon_players = $state(Array.from({ length: 6 }, (_, index) => ({
     name: `Player ${index + 1}`,
     color: PLAYER_COLORS[index] as string,
+    controller: "human" as "human" | "computer",
   })));
   let player_count = $state(2);
   const active_seats = $derived(player_count <= 2 ? [0, 2] :
     Array.from({ length: player_count }, (_, index) => index));
   const solo = $derived(player_count === 1);
   const active_players = $derived(active_seats.map((seat) =>
-    solo && seat === 2 ? { name: "Computer", color: PLAYER_COLORS[2] as string } :
+    solo && seat === 2 ? { name: "Computer", color: PLAYER_COLORS[2] as string, controller: "computer" as const } :
     player_count > 4 ? polygon_players[seat] : players[seat]));
+  function controller_for(seat: number, player: Pick<Player, "controller">) {
+    return solo ? (seat === 2 ? "computer" : "human") : player.controller;
+  }
+  function set_controller(seat: number, controller: "human" | "computer") {
+    if (player_count > 4) polygon_players[seat].controller = controller;
+    else players[seat].controller = controller;
+  }
 
   const positions = ["Top", "Left", "Bottom", "Right"];
   const colors = ["Terracotta", "Mint", "Sky", "Lilac", "Coral", "Ochre", "Fern", "Rose"];
   const valid = $derived(
+    active_players.some((player, index) => controller_for(active_seats[index], player) === "human") &&
     active_players.every((player) => player.name.trim().length > 0 && player.name.trim().length <= 20) &&
     new Set(active_players.map((player) => player.name.trim().toLocaleLowerCase())).size === active_players.length &&
     new Set(active_players.map((player) => player.color)).size === active_players.length,
@@ -38,7 +48,7 @@
     if (valid) onstart(active_seats.map((seat, index) => ({
       name: active_players[index].name.trim(),
       color: active_players[index].color,
-      controller: solo && seat === 2 ? "computer" : "human",
+      controller: controller_for(seat, active_players[index]),
     })));
   }
 </script>
@@ -52,13 +62,13 @@
       <p class="text-xs font-bold uppercase tracking-[.3em] text-primary">Before the first toss</p>
       <h1 class="mt-3 font-serif text-4xl tracking-tight sm:text-6xl">Gather your players.</h1>
       <p class="mt-4 max-w-xl text-sm leading-relaxed text-text/70 sm:text-base">
-          Play against the computer or gather two to six people. Name your seats and pick your colors.
+          Play against the computer or fill two to six seats with people and computers. Name your seats and pick your colors.
       </p>
     </div>
 
     <form onsubmit={submit} class="mt-6 space-y-4 sm:mt-8">
       <fieldset>
-         <legend class="mb-2 text-sm font-medium">Human players</legend>
+          <legend class="mb-2 text-sm font-medium">Players</legend>
         <div class="flex gap-2">
             {#each [1, 2, 3, 4, 5, 6] as count}
             <label class="cursor-pointer rounded-full border px-5 py-2 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary {player_count === count ? 'border-primary bg-primary text-background' : 'border-text/25 bg-background hover:border-primary'}">
@@ -73,51 +83,82 @@
       </fieldset>
       <div class="grid gap-4 sm:grid-cols-2">
         {#each active_seats as seat, index (seat)}
-           {@const player = active_players[index]}
-           {@const computer = solo && seat === 2}
-          <section class="rounded-xl border border-text/15 bg-background p-5 shadow-[0_3px_0_var(--accent)]">
-            <div class="flex items-center gap-3">
-              <span class="flex h-9 w-9 items-center justify-center rounded-full font-serif text-lg text-text shadow-sm" style:background-color={player.color}>{index + 1}</span>
-              <div>
-                 <p class="text-xs font-semibold uppercase tracking-[.2em] text-text/55">Seat {index + 1} · {computer ? "Computer" : "Human"}</p>
-                <h2 class="font-serif text-xl">{player_count > 4 ? `Side ${seat + 1}` : positions[seat]}</h2>
+          {@const player = active_players[index]}
+          {@const computer = solo && seat === 2}
+          <section class="overflow-hidden rounded-xl border border-text/15 bg-background/85 shadow-[0_2px_8px_#38271912]">
+            <div class="h-1" style:background-color={player.color}></div>
+            <div class="p-5 sm:p-6">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-bold uppercase tracking-[.2em] text-text/55">Seat {String(index + 1).padStart(2, "0")}</p>
+                  <h2 class="mt-1 font-serif text-2xl leading-none">{player_count > 4 ? `Side ${seat + 1}` : positions[seat]}</h2>
+                </div>
+                {#if !solo}
+                  <div class="shrink-0">
+                    <p id="controller-label-{seat}" class="mb-1 text-center text-[10px] font-bold uppercase tracking-[.16em] text-text/55">Played by</p>
+                    <div class="inline-flex rounded-lg border border-text/15 bg-secondary/35 p-0.5" role="group" aria-labelledby="controller-label-{seat}">
+                      {#each ["human", "computer"] as controller}
+                        <button
+                          type="button"
+                          aria-label={controller === "human" ? "Human" : "Computer"}
+                          aria-pressed={player.controller === controller}
+                          title={controller === "human" ? "Human" : "Computer"}
+                          class="flex h-11 w-11 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {player.controller === controller ? 'bg-primary text-white shadow-sm' : 'text-text/60 hover:bg-background hover:text-text'}"
+                          onclick={() => set_controller(seat, controller as "human" | "computer")}
+                        >
+                          {#if controller === "human"}
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6">
+                              <circle cx="12" cy="7" r="3.5" />
+                              <path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20H4.5Z" />
+                            </svg>
+                          {:else}
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6">
+                              <rect x="3" y="3.5" width="18" height="14" rx="2" />
+                              <path d="M9 21h6m-3-3.5V21" />
+                              <circle cx="9" cy="10" r=".7" fill="currentColor" stroke="none" />
+                              <circle cx="15" cy="10" r=".7" fill="currentColor" stroke="none" />
+                            </svg>
+                          {/if}
+                        </button>
+                      {/each}
+                    </div>
+                  </div>
+                {:else}
+                  <span class="rounded-full border border-text/15 px-3 py-1 text-xs font-medium text-text/65">{computer ? "Computer" : "Human"}</span>
+                {/if}
+              </div>
+              <div class="mt-5 border-t border-text/10 pt-4">
+                {#if computer}
+                  <p class="text-[11px] font-bold uppercase tracking-[.16em] text-text/60">Player name</p>
+                  <p class="mt-2 flex min-h-11 items-center rounded-md border border-text/15 bg-secondary/30 px-3 text-base">Computer</p>
+                {:else}
+                  <label for="player-{seat}" class="block text-[11px] font-bold uppercase tracking-[.16em] text-text/60">Player name</label>
+                  <input
+                    id="player-{seat}"
+                    type="text"
+                    maxlength="20"
+                    autocomplete="off"
+                    required
+                    bind:value={player.name}
+                    class="mt-2 min-h-11 w-full rounded-md border border-text/20 bg-white/80 px-3 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  />
+                  <p id="color-label-{seat}" class="mt-5 text-[11px] font-bold uppercase tracking-[.16em] text-text/60">Piece color</p>
+                  <div class="mt-1 flex flex-wrap gap-0.5" role="group" aria-labelledby="color-label-{seat}">
+                    {#each COLOR_CHOICES as color, color_index (color)}
+                      {@const taken = active_players.some((other_player, other_index) => other_index !== index && other_player.color === color)}
+                      <button
+                        type="button"
+                        class="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-25"
+                        aria-label="{colors[color_index]}{taken ? ' — taken' : ''}"
+                        aria-pressed={player.color === color}
+                        disabled={taken}
+                        onclick={() => player.color = color}
+                      ><span class="h-7 w-7 rounded-full border border-text/20 shadow-[inset_0_1px_2px_#ffffff99,0_1px_2px_#38271933] transition-transform hover:scale-110 {player.color === color ? 'ring-2 ring-text ring-offset-2 ring-offset-background' : ''}" style:background-color={color}></span></button>
+                    {/each}
+                  </div>
+                {/if}
               </div>
             </div>
-
-             {#if computer}
-               <p class="mt-5 text-sm font-medium">Computer</p>
-               <p class="mt-2 flex min-h-11 items-center rounded-md border border-text/15 bg-secondary/30 px-3 text-base">Computer</p>
-               <p class="mt-5 text-sm text-text/65">The blue pieces move on their own.</p>
-             {:else}
-               <label for="player-{seat}" class="mt-5 block text-sm font-medium">Player name</label>
-               <input
-                 id="player-{seat}"
-                 type="text"
-                 maxlength="20"
-                 autocomplete="off"
-                 required
-                 bind:value={player.name}
-                 class="mt-2 min-h-11 w-full rounded-md border border-text/25 bg-white px-3 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
-               />
-               <p id="color-label-{seat}" class="mt-5 text-sm font-medium">Piece color</p>
-               <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="color-label-{seat}">
-                 {#each COLOR_CHOICES as color, color_index (color)}
-                    {@const taken = active_players.some((other_player, other_index) => other_index !== index && other_player.color === color)}
-                   <button
-                     type="button"
-                     class="h-8 w-8 rounded-full border-2 border-text/25 shadow-[inset_0_2px_2px_#ffffff88,0_2px_2px_#00000033] transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text disabled:cursor-not-allowed disabled:opacity-30 sm:h-9 sm:w-9"
-                     class:ring-2={player.color === color}
-                     class:ring-text={player.color === color}
-                     class:ring-offset-2={player.color === color}
-                     style:background-color={color}
-                     aria-label="{colors[color_index]}{taken ? ' — taken' : ''}"
-                     aria-pressed={player.color === color}
-                     disabled={taken}
-                      onclick={() => player.color = color}
-                   ></button>
-                 {/each}
-               </div>
-             {/if}
           </section>
         {/each}
       </div>
@@ -130,7 +171,7 @@
             Progress is saved on this device as you play.
           {/if}
           {#if !valid}
-            <span class="block text-primary">Use a different name and color for each player.</span>
+             <span class="block text-primary">Keep at least one human and use a different name and color for each seat.</span>
           {/if}
         </p>
         <button
