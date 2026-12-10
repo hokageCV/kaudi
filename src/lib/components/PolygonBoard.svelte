@@ -36,7 +36,7 @@
       const coord = path_for_seat(board, piece.seat_index ?? player.index)[piece.progress];
       const group = occupied.get(`${coord.row},${coord.col}`) ?? [];
       return {
-        piece, coord, color: player.color, stack_size: group.length,
+        piece, coord, color: player.color, shape: player.shape, stack_size: group.length,
         offset: group.indexOf(piece.id),
       };
     }));
@@ -98,6 +98,7 @@
         style:width="50%" style:height="50%">
         <Piece
           color={p.color}
+          shape={p.shape}
           paired={!!pair_for_piece(game_store.state, p.piece.id)}
           highlighted={can_act(p.piece.id)}
           selected={selected_start_piece === p.piece.id}

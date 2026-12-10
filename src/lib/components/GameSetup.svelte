@@ -1,22 +1,25 @@
 <script lang="ts">
-  import { COLOR_CHOICES, PLAYER_COLORS, PLAYER_NAMES } from "../game/constants";
+  import { COLOR_CHOICES, PIECE_SHAPES, PLAYER_COLORS, PLAYER_NAMES } from "../game/constants";
   import type { Player } from "../game/types";
+  import PieceFace from "./PieceFace.svelte";
 
   interface Props {
     replacing: boolean;
     onback: () => void;
-    onstart: (players: Pick<Player, "name" | "color" | "controller">[]) => void;
+    onstart: (players: Pick<Player, "name" | "color" | "shape" | "controller">[]) => void;
   }
 
   let { replacing, onback, onstart }: Props = $props();
   let players = $state(PLAYER_NAMES.map((name, index) => ({
     name,
     color: PLAYER_COLORS[index] as string,
+    shape: "button" as Player["shape"],
     controller: "human" as "human" | "computer",
   })));
   let polygon_players = $state(Array.from({ length: 6 }, (_, index) => ({
     name: `Player ${index + 1}`,
     color: PLAYER_COLORS[index] as string,
+    shape: "button" as Player["shape"],
     controller: "human" as "human" | "computer",
   })));
   let player_count = $state(2);
@@ -24,7 +27,7 @@
     Array.from({ length: player_count }, (_, index) => index));
   const solo = $derived(player_count === 1);
   const active_players = $derived(active_seats.map((seat) =>
-    solo && seat === 2 ? { name: "Computer", color: PLAYER_COLORS[2] as string, controller: "computer" as const } :
+    solo && seat === 2 ? { name: "Computer", color: PLAYER_COLORS[2] as string, shape: "button" as const, controller: "computer" as const } :
     player_count > 4 ? polygon_players[seat] : players[seat]));
   function controller_for(seat: number, player: Pick<Player, "controller">) {
     return solo ? (seat === 2 ? "computer" : "human") : player.controller;
@@ -48,6 +51,7 @@
     if (valid) onstart(active_seats.map((seat, index) => ({
       name: active_players[index].name.trim(),
       color: active_players[index].color,
+      shape: active_players[index].shape,
       controller: controller_for(seat, active_players[index]),
     })));
   }
@@ -86,7 +90,6 @@
           {@const player = active_players[index]}
           {@const computer = solo && seat === 2}
           <section class="overflow-hidden rounded-xl border border-text/15 bg-background/85 shadow-[0_2px_8px_#38271912]">
-            <div class="h-1" style:background-color={player.color}></div>
             <div class="p-5 sm:p-6">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
@@ -154,6 +157,20 @@
                         disabled={taken}
                         onclick={() => player.color = color}
                       ><span class="h-7 w-7 rounded-full border border-text/20 shadow-[inset_0_1px_2px_#ffffff99,0_1px_2px_#38271933] transition-transform hover:scale-110 {player.color === color ? 'ring-2 ring-text ring-offset-2 ring-offset-background' : ''}" style:background-color={color}></span></button>
+                    {/each}
+                  </div>
+                  <p id="shape-label-{seat}" class="mt-5 text-[11px] font-bold uppercase tracking-[.16em] text-text/60">Piece shape</p>
+                  <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="shape-label-{seat}">
+                    {#each PIECE_SHAPES as shape}
+                      <button
+                        type="button"
+                        class="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {player.shape === shape ? 'border-primary bg-primary/10' : 'border-text/20 hover:bg-secondary/40'}"
+                        aria-pressed={player.shape === shape}
+                        onclick={() => player.shape = shape}
+                      >
+                        <span class="block h-6 w-6 shrink-0"><PieceFace color={player.color} {shape} /></span>
+                        {shape === "shell" ? "Half-shell" : shape === "stone" ? "Stone" : "Button"}
+                      </button>
                     {/each}
                   </div>
                 {/if}

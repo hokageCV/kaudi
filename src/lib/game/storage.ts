@@ -1,5 +1,5 @@
 import type { GameState } from "./types";
-import { HOME_INDEX, PATH_VERSION, PIECES_PER_PLAYER, STATE_VERSION } from "./constants";
+import { HOME_INDEX, PATH_VERSION, PIECES_PER_PLAYER, PIECE_SHAPES, STATE_VERSION } from "./constants";
 import { board_for_player_count } from "./board";
 import { coord_for_piece, is_house_coord } from "./movement";
 import { score_faces } from "./shells";
@@ -52,6 +52,7 @@ function is_saved_state(value: unknown): value is GameState {
     player.index === index &&
     typeof player.name === "string" &&
     typeof player.color === "string" &&
+    (player.shape === undefined || PIECE_SHAPES.includes(player.shape as typeof PIECE_SHAPES[number])) &&
     (player.controller === undefined || player.controller === "human" || player.controller === "computer") &&
     typeof player.has_captured === "boolean" &&
     Array.isArray(player.pieces) &&
@@ -176,7 +177,10 @@ export function load_state(): GameState | null {
     detach_pairs_on_houses(parsed);
     restore_shell_faces(parsed);
     restore_banked_rolls(parsed);
-    for (const player of parsed.players) player.controller ??= "human";
+    for (const player of parsed.players) {
+      player.controller ??= "human";
+      player.shape ??= "button";
+    }
     return parsed;
   } catch {
     return null;

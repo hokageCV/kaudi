@@ -14,6 +14,7 @@ export function create_initial_state(player_count = 4): GameState {
     index,
     name: board.sides === 4 ? PLAYER_NAMES[seats[index]] : `Player ${index + 1}`,
     color: PLAYER_COLORS[seats[index]],
+    shape: "button",
     controller: "human",
     has_captured: false,
     pieces: Array.from({ length: PIECES_PER_PLAYER }, (_, piece_i) => ({

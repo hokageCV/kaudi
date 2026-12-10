@@ -48,7 +48,7 @@
     }
   }
 
-  function start_game(players: Pick<Player, "name" | "color" | "controller">[]) {
+  function start_game(players: Pick<Player, "name" | "color" | "shape" | "controller">[]) {
     game_store.start_game(players);
     page = "game";
   }

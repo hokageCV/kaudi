@@ -1,3 +1,7 @@
+import type { PieceShape } from "./types";
+
+export const PIECE_SHAPES: PieceShape[] = ["button", "stone", "shell"];
+
 export const BOARD_SIZE = 5;
 export const PIECES_PER_PLAYER = 4;
 export const OUTER_PATH_LENGTH = 16;

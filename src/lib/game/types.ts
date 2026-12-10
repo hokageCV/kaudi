@@ -1,4 +1,5 @@
 export type CellKind = "empty" | "safe" | "center";
+export type PieceShape = "button" | "stone" | "shell";
 
 export interface GridCoord {
   row: number;
@@ -16,6 +17,7 @@ export interface Player {
   index: number;
   name: string;
   color: string;
+  shape: PieceShape;
   controller: "human" | "computer";
   pieces: Piece[]; // always 4
   has_captured: boolean; // gates entry to the inner path, see RULES.md

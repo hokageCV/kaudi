@@ -8,9 +8,9 @@ import {
   select_roll,
 } from "../game/game";
 import { save_state, load_state, clear_state } from "../game/storage";
-import { COLOR_CHOICES } from "../game/constants";
+import { COLOR_CHOICES, PIECE_SHAPES } from "../game/constants";
 import type { Action } from "../game/rules";
-import type { GameState } from "../game/types";
+import type { GameState, Player } from "../game/types";
 import { play_sound } from "../game/sounds";
 import { roll_shells } from "../game/shells";
 
@@ -90,12 +90,13 @@ function make_game_store() {
     has_saved_game = true;
   }
 
-  function start_game(players: { name: string; color: string; controller: "human" | "computer" }[]) {
+  function start_game(players: Pick<Player, "name" | "color" | "shape" | "controller">[]) {
     if (players.length < 2 || players.length > 6 ||
         !players.some((player) => player.controller === "human") ||
         players.some((player) => player.controller !== "human" && player.controller !== "computer") ||
         players.some((player) => !player.name.trim() || player.name.trim().length > 20 ||
-          !COLOR_CHOICES.includes(player.color as typeof COLOR_CHOICES[number])) ||
+          !COLOR_CHOICES.includes(player.color as typeof COLOR_CHOICES[number]) ||
+          !PIECE_SHAPES.includes(player.shape)) ||
         new Set(players.map((player) => player.name.trim().toLocaleLowerCase())).size !== players.length ||
         new Set(players.map((player) => player.color)).size !== players.length) {
       throw new Error("2–6 players with distinct names and colors are required");
@@ -104,6 +105,7 @@ function make_game_store() {
     for (let index = 0; index < players.length; index++) {
       next.players[index].name = players[index].name.trim();
       next.players[index].color = players[index].color;
+      next.players[index].shape = players[index].shape;
       next.players[index].controller = players[index].controller;
     }
     state = next;

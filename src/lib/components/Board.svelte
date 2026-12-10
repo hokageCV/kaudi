@@ -8,11 +8,13 @@
   import { pair_for_piece } from "../game/rules";
   import { can_roll } from "../game/game";
   import { game_store } from "../stores/game.svelte";
+  import type { PieceShape } from "../game/types";
 
   interface PlacedPiece {
     piece_id: string;
     player_index: number;
     color: string;
+    shape: PieceShape;
     row: number;
     col: number;
     offset_index: number;
@@ -43,6 +45,7 @@
           piece_id: piece.id,
           player_index: piece.player_index,
           color: player.color,
+          shape: player.shape,
           row: coord.row,
           col: coord.col,
           offset_index: cell_pieces.indexOf(piece.id),
@@ -163,6 +166,7 @@
           >
             <Piece
               color={p.color}
+              shape={p.shape}
               paired={paired}
               highlighted={can_act(p.piece_id)}
               selected={selected_start_piece === p.piece_id}

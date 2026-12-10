@@ -74,6 +74,24 @@ test("custom player names and colors survive a saved game", () => {
   assert.equal(restored?.players[0].color, "#4f9b72");
 });
 
+test("piece shapes survive reload and older saves default to buttons", () => {
+  values.clear();
+  const state = create_initial_state(2);
+  state.players[0].shape = "stone";
+  state.players[1].shape = "shell";
+  save_state(state);
+  assert.deepEqual(load_state()?.players.map((player) => player.shape), ["stone", "shell"]);
+
+  const legacy = JSON.parse(JSON.stringify(state));
+  for (const player of legacy.players) delete player.shape;
+  values.set("kaudi-save", JSON.stringify(legacy));
+  assert.deepEqual(load_state()?.players.map((player) => player.shape), ["button", "button"]);
+
+  legacy.players[0].shape = "unknown";
+  values.set("kaudi-save", JSON.stringify(legacy));
+  assert.equal(load_state(), null);
+});
+
 test("computer controller survives reload; old saves default to human", () => {
   values.clear();
   const state = create_initial_state(2);
