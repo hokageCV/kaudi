@@ -37,7 +37,6 @@
     else players[seat].controller = controller;
   }
 
-  const positions = ["Top", "Left", "Bottom", "Right"];
   const colors = ["Terracotta", "Mint", "Sky", "Lilac", "Coral", "Ochre", "Fern", "Rose"];
   const valid = $derived(
     active_players.some((player, index) => controller_for(active_seats[index], player) === "human") &&
@@ -91,51 +90,45 @@
           {@const computer = solo && seat === 2}
           <section class="overflow-hidden rounded-xl border border-text/15 bg-background/85 shadow-[0_2px_8px_#38271912]">
             <div class="p-5 sm:p-6">
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <p class="text-[11px] font-bold uppercase tracking-[.2em] text-text/55">Seat {String(index + 1).padStart(2, "0")}</p>
-                  <h2 class="mt-1 font-serif text-2xl leading-none">{player_count > 4 ? `Side ${seat + 1}` : positions[seat]}</h2>
-                </div>
+              <div class="flex items-center justify-between gap-3">
+                <p class="text-[10px] font-semibold uppercase tracking-[.16em] text-text/50">Seat {String(index + 1).padStart(2, "0")}</p>
                 {#if !solo}
-                  <div class="shrink-0">
-                    <p id="controller-label-{seat}" class="mb-1 text-center text-[10px] font-bold uppercase tracking-[.16em] text-text/55">Played by</p>
-                    <div class="inline-flex rounded-lg border border-text/15 bg-secondary/35 p-0.5" role="group" aria-labelledby="controller-label-{seat}">
-                      {#each ["human", "computer"] as controller}
-                        <button
-                          type="button"
-                          aria-label={controller === "human" ? "Human" : "Computer"}
-                          aria-pressed={player.controller === controller}
-                          title={controller === "human" ? "Human" : "Computer"}
-                          class="flex h-11 w-11 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {player.controller === controller ? 'bg-primary text-white shadow-sm' : 'text-text/60 hover:bg-background hover:text-text'}"
-                          onclick={() => set_controller(seat, controller as "human" | "computer")}
-                        >
-                          {#if controller === "human"}
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6">
-                              <circle cx="12" cy="7" r="3.5" />
-                              <path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20H4.5Z" />
-                            </svg>
-                          {:else}
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6">
-                              <rect x="3" y="3.5" width="18" height="14" rx="2" />
-                              <path d="M9 21h6m-3-3.5V21" />
-                              <circle cx="9" cy="10" r=".7" fill="currentColor" stroke="none" />
-                              <circle cx="15" cy="10" r=".7" fill="currentColor" stroke="none" />
-                            </svg>
-                          {/if}
-                        </button>
-                      {/each}
-                    </div>
+                  <div class="inline-flex shrink-0 rounded-lg border border-text/15 bg-secondary/35 p-0.5" role="group" aria-label="Seat {index + 1} played by">
+                    {#each ["human", "computer"] as controller}
+                      <button
+                        type="button"
+                        aria-label={controller === "human" ? "Human" : "Computer"}
+                        aria-pressed={player.controller === controller}
+                        title={controller === "human" ? "Human" : "Computer"}
+                        class="flex h-11 w-11 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {player.controller === controller ? 'bg-primary text-white shadow-sm' : 'text-text/60 hover:bg-background hover:text-text'}"
+                        onclick={() => set_controller(seat, controller as "human" | "computer")}
+                      >
+                        {#if controller === "human"}
+                          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6">
+                            <circle cx="12" cy="7" r="3.5" />
+                            <path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20H4.5Z" />
+                          </svg>
+                        {:else}
+                          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6">
+                            <rect x="3" y="3.5" width="18" height="14" rx="2" />
+                            <path d="M9 21h6m-3-3.5V21" />
+                            <circle cx="9" cy="10" r=".7" fill="currentColor" stroke="none" />
+                            <circle cx="15" cy="10" r=".7" fill="currentColor" stroke="none" />
+                          </svg>
+                        {/if}
+                      </button>
+                    {/each}
                   </div>
                 {:else}
                   <span class="rounded-full border border-text/15 px-3 py-1 text-xs font-medium text-text/65">{computer ? "Computer" : "Human"}</span>
                 {/if}
               </div>
-              <div class="mt-5 border-t border-text/10 pt-4">
+              <div class="mt-5">
                 {#if computer}
-                  <p class="text-[11px] font-bold uppercase tracking-[.16em] text-text/60">Player name</p>
+                  <p class="text-xs font-medium text-text/65">Player name</p>
                   <p class="mt-2 flex min-h-11 items-center rounded-md border border-text/15 bg-secondary/30 px-3 text-base">Computer</p>
                 {:else}
-                  <label for="player-{seat}" class="block text-[11px] font-bold uppercase tracking-[.16em] text-text/60">Player name</label>
+                  <label for="player-{seat}" class="block text-xs font-medium text-text/65">Player name</label>
                   <input
                     id="player-{seat}"
                     type="text"
@@ -145,33 +138,34 @@
                     bind:value={player.name}
                     class="mt-2 min-h-11 w-full rounded-md border border-text/20 bg-background px-3 text-base text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
-                  <p id="color-label-{seat}" class="mt-5 text-[11px] font-bold uppercase tracking-[.16em] text-text/60">Piece color</p>
-                  <div class="mt-1 flex flex-wrap gap-0.5" role="group" aria-labelledby="color-label-{seat}">
-                    {#each COLOR_CHOICES as color, color_index (color)}
-                      {@const taken = active_players.some((other_player, other_index) => other_index !== index && other_player.color === color)}
-                      <button
-                        type="button"
-                        class="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-25"
-                        aria-label="{colors[color_index]}{taken ? ' — taken' : ''}"
-                        aria-pressed={player.color === color}
-                        disabled={taken}
-                        onclick={() => player.color = color}
-                      ><span class="h-7 w-7 rounded-full border border-text/20 shadow-[inset_0_1px_2px_#ffffff99,0_1px_2px_#38271933] transition-transform hover:scale-110 {player.color === color ? 'ring-2 ring-text ring-offset-2 ring-offset-background' : ''}" style:background-color={color}></span></button>
-                    {/each}
-                  </div>
-                  <p id="shape-label-{seat}" class="mt-5 text-[11px] font-bold uppercase tracking-[.16em] text-text/60">Piece shape</p>
-                  <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="shape-label-{seat}">
-                    {#each PIECE_SHAPES as shape}
-                      <button
-                        type="button"
-                        class="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {player.shape === shape ? 'border-primary bg-primary/10' : 'border-text/20 hover:bg-secondary/40'}"
-                        aria-pressed={player.shape === shape}
-                        onclick={() => player.shape = shape}
-                      >
-                        <span class="block h-6 w-6 shrink-0"><PieceFace color={player.color} {shape} /></span>
-                        {shape === "shell" ? "Half-shell" : shape === "stone" ? "Stone" : "Button"}
-                      </button>
-                    {/each}
+                  <div class="mt-8">
+                    <p class="text-[11px] font-semibold uppercase tracking-[.12em] text-text/65">Piece configuration</p>
+                    <div class="mt-1 flex flex-wrap gap-0.5" role="group" aria-label="Piece color">
+                      {#each COLOR_CHOICES as color, color_index (color)}
+                        {@const taken = active_players.some((other_player, other_index) => other_index !== index && other_player.color === color)}
+                        <button
+                          type="button"
+                          class="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-25"
+                          aria-label="{colors[color_index]}{taken ? ' — taken' : ''}"
+                          aria-pressed={player.color === color}
+                          disabled={taken}
+                          onclick={() => player.color = color}
+                        ><span class="h-7 w-7 rounded-full border border-text/20 shadow-[inset_0_1px_2px_#ffffff99,0_1px_2px_#38271933] transition-transform hover:scale-110 {player.color === color ? 'ring-2 ring-text ring-offset-2 ring-offset-background' : ''}" style:background-color={color}></span></button>
+                      {/each}
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-1 border-t border-text/10 pt-3 lg:grid lg:grid-cols-3 lg:gap-2" role="group" aria-label="Piece shape">
+                      {#each PIECE_SHAPES as shape}
+                        <button
+                          type="button"
+                          class="flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {player.shape === shape ? 'border-primary bg-primary/10' : 'border-text/15 hover:bg-secondary/40'}"
+                          aria-pressed={player.shape === shape}
+                          onclick={() => player.shape = shape}
+                        >
+                          <span class="block h-5 w-5 shrink-0"><PieceFace color={player.color} {shape} /></span>
+                          {shape === "shell" ? "Half-shell" : shape === "stone" ? "Stone" : "Button"}
+                        </button>
+                      {/each}
+                    </div>
                   </div>
                 {/if}
               </div>
