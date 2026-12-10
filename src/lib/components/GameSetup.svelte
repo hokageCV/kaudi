@@ -59,7 +59,7 @@
       ← Back to welcome
     </button>
     <div class="mt-8 border-b border-text/15 pb-6 sm:mt-12">
-      <p class="text-xs font-bold uppercase tracking-[.3em] text-primary">Before the first toss</p>
+      <p class="theme-label text-xs font-bold uppercase tracking-[.3em] text-primary">Before the first toss</p>
       <h1 class="mt-3 font-serif text-4xl tracking-tight sm:text-6xl">Gather your players.</h1>
       <p class="mt-4 max-w-xl text-sm leading-relaxed text-text/70 sm:text-base">
           Play against the computer or fill two to six seats with people and computers. Name your seats and pick your colors.
@@ -71,7 +71,7 @@
           <legend class="mb-2 text-sm font-medium">Players</legend>
         <div class="flex gap-2">
             {#each [1, 2, 3, 4, 5, 6] as count}
-            <label class="cursor-pointer rounded-full border px-5 py-2 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary {player_count === count ? 'border-primary bg-primary text-background' : 'border-text/25 bg-background hover:border-primary'}">
+            <label class="cursor-pointer rounded-full border px-5 py-2 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary {player_count === count ? 'border-primary bg-primary text-white' : 'border-text/25 bg-background hover:border-primary'}">
               <input type="radio" name="player-count" value={count} bind:group={player_count} class="sr-only" />
               {count}
             </label>
@@ -140,7 +140,7 @@
                     autocomplete="off"
                     required
                     bind:value={player.name}
-                    class="mt-2 min-h-11 w-full rounded-md border border-text/20 bg-white/80 px-3 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    class="mt-2 min-h-11 w-full rounded-md border border-text/20 bg-background px-3 text-base text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                   <p id="color-label-{seat}" class="mt-5 text-[11px] font-bold uppercase tracking-[.16em] text-text/60">Piece color</p>
                   <div class="mt-1 flex flex-wrap gap-0.5" role="group" aria-labelledby="color-label-{seat}">
@@ -171,7 +171,7 @@
             Progress is saved on this device as you play.
           {/if}
           {#if !valid}
-             <span class="block text-primary">Keep at least one human and use a different name and color for each seat.</span>
+             <span class="theme-label block text-primary">Keep at least one human and use a different name and color for each seat.</span>
           {/if}
         </p>
         <button

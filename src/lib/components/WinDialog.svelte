@@ -26,7 +26,7 @@
       <p class="text-lg font-semibold text-text">{winner.name} wins!</p>
       <button
         type="button"
-        class="text-sm px-4 py-2 rounded-md bg-primary text-background min-h-11"
+        class="text-sm px-4 py-2 rounded-md bg-primary text-white min-h-11"
         onclick={() => {
           game_store.restart();
           onrestart();

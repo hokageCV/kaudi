@@ -6,9 +6,23 @@
   --primary: #9D4935;
   --secondary: #E8D8BA;
   --accent: #D5A43B;
+  color-scheme: light;
 }
 
-@theme {
+.dark {
+  --text: #E8EDF3;
+  --background: #171E29;
+  --primary: #52799F;
+  --secondary: #293443;
+  --accent: #D6B66D;
+  color-scheme: dark;
+}
+
+.dark .theme-label {
+  color: var(--accent);
+}
+
+@theme inline {
   --color-text: var(--text);
   --color-background: var(--background);
   --color-primary: var(--primary);

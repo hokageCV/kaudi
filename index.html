@@ -9,6 +9,20 @@
     <link rel="canonical" href="https://play-kaudi.chaitanyavaru.com/" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#F5EBD8" />
+    <script>
+      try {
+        const saved = localStorage.getItem("kaudi-theme");
+        if (saved === "dark" || (saved === null && matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+          document.querySelector('meta[name="theme-color"]').content = "#171E29";
+        }
+      } catch {
+        if (matchMedia("(prefers-color-scheme: dark)").matches) {
+          document.documentElement.classList.add("dark");
+          document.querySelector('meta[name="theme-color"]').content = "#171E29";
+        }
+      }
+    </script>
     <meta name="description" content="Play Kaudi, a cowrie-shell board game, against the computer or with friends on one device." />
     <title>Kaudi — cowrie-shell board game</title>
     <meta property="og:type" content="website" />

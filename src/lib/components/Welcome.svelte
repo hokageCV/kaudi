@@ -37,12 +37,11 @@
   <div class="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-7 sm:px-10 lg:px-16">
     <header class="flex items-center justify-between border-b border-text/20 pb-5">
       <span class="font-serif text-xl tracking-[.15em]">KAUDI</span>
-       <span class="text-[.65rem] font-semibold uppercase tracking-[.25em] text-primary">Solo or pass & play</span>
     </header>
 
     <div class="grid flex-1 items-center gap-10 py-12 lg:grid-cols-[1fr_.9fr] lg:gap-16">
       <div class="relative z-10 max-w-xl">
-        <p class="mb-5 text-xs font-bold uppercase tracking-[.35em] text-primary">The board is waiting</p>
+        <p class="theme-label mb-5 text-xs font-bold uppercase tracking-[.35em] text-primary">The board is waiting</p>
         <h1 class="font-serif text-[clamp(4rem,11vw,8.5rem)] leading-[.84] tracking-[-.07em]">
           Roll.<br /><span class="text-primary italic">Race.</span><br />Return.
         </h1>
@@ -54,7 +53,7 @@
         <div class="mt-10 flex flex-wrap items-center gap-4">
           <button
             type="button"
-            class="min-h-12 rounded-full bg-primary px-7 font-semibold text-background transition hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            class="min-h-12 rounded-full bg-primary px-7 font-semibold text-white transition hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             onclick={onnew}
           >
             Set up a game <span aria-hidden="true">↗</span>

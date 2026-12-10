@@ -85,7 +85,7 @@
 
   <button
     type="button"
-    class="text-sm px-4 py-1.5 rounded-md bg-primary text-background disabled:opacity-40 min-h-11"
+    class="text-sm px-4 py-1.5 rounded-md bg-primary text-white disabled:opacity-40 min-h-11"
      disabled={!roll_available || is_rolling || computer_turn}
     onclick={handle_roll_click}
   >
@@ -125,7 +125,7 @@
     </button>
     <button
       type="button"
-      class="min-h-11 rounded-md bg-primary px-4 text-sm text-background hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      class="min-h-11 rounded-md bg-primary px-4 text-sm text-white hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       onclick={handle_restart}
     >
       Restart
