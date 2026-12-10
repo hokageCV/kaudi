@@ -6,6 +6,7 @@
   import { board_for_player_count } from "../game/board";
   import { path_for_player } from "../game/path";
   import { pair_for_piece } from "../game/rules";
+  import { can_roll } from "../game/game";
   import { game_store } from "../stores/game.svelte";
 
   interface PlacedPiece {
@@ -58,6 +59,8 @@
     coord: path_for_player(player.pieces[0].seat_index ?? player.index, board.sides)[0],
   })));
   const computer_turn = $derived(game_store.state.players[game_store.state.current_player].controller === "computer");
+  const active_player = $derived(game_store.state.players[game_store.state.current_player]);
+  const roll_available = $derived(can_roll(game_store.state));
 
   let selected_start_piece = $state<string | null>(null);
   let pairing = $state(false);
@@ -106,21 +109,26 @@
   }
 </script>
 
-<div class="w-full mx-auto bg-background rounded-lg {board.sides === 4 ? 'max-w-md p-2' : 'max-w-xl p-1'}">
-  <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Players">
-    {#each game_store.state.players as player (player.index)}
-      {@const active = game_store.state.winner === null && player.index === game_store.state.current_player}
-      <div
-        class="flex min-w-0 items-center gap-2 rounded-lg border px-2 py-2 text-sm {active ? 'border-primary bg-primary/10 font-semibold shadow-sm' : 'border-text/15 text-text/70'}"
-        aria-current={active ? "true" : undefined}
-      >
-        <span class="h-3 w-3 shrink-0 rounded-full border border-text/20" style:background-color={player.color} aria-hidden="true"></span>
-         <span class="min-w-0 truncate" title={player.name}>{player.name}{player.controller === "computer" ? " · Computer" : ""}</span>
-      </div>
-    {/each}
+<div class="w-full mx-auto max-w-xl">
+  <div class="mb-3 flex items-center gap-3 rounded-xl border border-text/15 bg-secondary/25 px-3 py-2.5">
+    <span class="h-4 w-4 shrink-0 rounded-full border border-text/20" style:background-color={active_player.color} aria-hidden="true"></span>
+    <div class="min-w-0">
+      <p class="truncate text-sm font-semibold" aria-live="polite">{active_player.name}'s turn{computer_turn ? " · Computer" : ""}</p>
+      <p class="text-sm text-text/75">
+        {#if computer_turn}
+          Playing…
+        {:else if game_store.state.shell_value !== null && game_store.valid_actions.length > 0}
+          Choose a highlighted piece{game_store.state.extra_turn_queue > 0 ? ", or roll again" : ""}
+        {:else if roll_available}
+          Roll the shells
+        {:else}
+          Choose a pending roll or wait for the next turn
+        {/if}
+      </p>
+    </div>
   </div>
   {#if board.sides === 4}
-  <div class="relative w-full aspect-square">
+  <div class="relative mx-auto w-full max-w-md aspect-square">
     <div class="absolute inset-0 grid grid-cols-5 grid-rows-5">
       {#each BOARD_GRID as row_cells, row (row)}
         {#each row_cells as kind, col (col)}
@@ -129,14 +137,11 @@
             {kind}
             color={house?.color}
             active={game_store.state.winner === null && house?.player_index === game_store.state.current_player}
+            inner={row > 0 && row < 4 && col > 0 && col < 4}
           />
         {/each}
       {/each}
     </div>
-    <span class="sr-only" aria-live="polite">
-      {game_store.state.players[game_store.state.current_player].name}'s turn
-    </span>
-
     <div class="absolute inset-0">
       {#each placed_pieces as p (p.piece_id)}
         {@const columns = Math.ceil(Math.sqrt(p.stack_size))}

@@ -50,20 +50,21 @@
   onDestroy(() => clearTimeout(roll_timeout));
 </script>
 
-<div class="flex flex-col items-center gap-2">
+<div class="flex w-full max-w-xl flex-col items-center gap-3">
   <div class="rounded-full border border-primary/10 bg-primary/5 px-4 py-2 shadow-inner">
     <Cowries3D faces={game_state.shell_faces} landing_faces={pending_toss?.full_faces ?? null} rolling={is_rolling} />
   </div>
 
-  <div aria-live="polite" class="text-sm min-h-5">
+  {#if is_rolling || (game_state.shell_value !== null && game_state.winner === null)}
+  <div aria-live="polite" class="text-center text-sm font-medium">
     {#if is_rolling}
       Tossing shells…
-     {:else if computer_turn && game_state.winner === null}
-       {game_state.players[game_state.current_player].name} is playing…
-     {:else if game_state.shell_value !== null && game_state.winner === null}
-      Choose a piece for {game_state.shell_value}{game_state.extra_turn_queue > 0 ? ", or roll again" : ""}
+    {:else}
+      Rolled <strong class="text-lg text-primary">{game_state.shell_value}</strong>
+      <span class="text-text/70">· {game_state.shell_value === 4 ? "all slits down" : game_state.shell_value === 8 ? "all slits up" : `${game_state.shell_value} ${game_state.shell_value === 1 ? "slit" : "slits"} up`}</span>
     {/if}
   </div>
+  {/if}
 
   {#if game_state.shell_value !== null && game_state.banked_rolls.length > 0 && game_state.winner === null}
     <div class="flex flex-wrap items-center justify-center gap-2 text-sm" aria-label="Pending rolls">
@@ -85,20 +86,22 @@
 
   <button
     type="button"
-    class="text-sm px-4 py-1.5 rounded-md bg-primary text-white disabled:opacity-40 min-h-11"
+    class="min-h-12 min-w-44 rounded-xl bg-primary px-6 py-2 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45"
      disabled={!roll_available || is_rolling || computer_turn}
     onclick={handle_roll_click}
   >
     Roll shells
   </button>
 
-  <p aria-live="polite" class="text-xs text-text/60 text-center max-w-xs min-h-4">
-    {game_store.last_message}
-  </p>
+  {#if game_store.last_message}
+    <p aria-live="polite" class="max-w-sm text-center text-sm text-text/75">
+      {game_store.last_message}
+    </p>
+  {/if}
 
   <button
     type="button"
-    class="text-xs underline text-text/60"
+    class="min-h-11 px-3 text-sm underline text-text/70 hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
     onclick={() => restart_dialog.showModal()}
   >
     Restart game

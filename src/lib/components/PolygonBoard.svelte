@@ -17,11 +17,11 @@
   const board = $derived(board_for_player_count(game_store.state.players.length));
   const cells = $derived([
     ...board.outer.map((coord, index) => ({
-      coord, kind: index % 4 === 0 ? "safe" as const : "empty" as const,
+      coord, kind: index % 4 === 0 ? "safe" as const : "empty" as const, inner: false,
       seat: index % 4 === 0 ? index / 4 : null,
     })),
-    ...board.inner.map((coord) => ({ coord, kind: "empty" as const, seat: null })),
-    { coord: board.center, kind: "center" as const, seat: null },
+    ...board.inner.map((coord) => ({ coord, kind: "empty" as const, seat: null, inner: true })),
+    { coord: board.center, kind: "center" as const, seat: null, inner: false },
   ]);
   const positions = $derived.by(() => {
     const occupied = new Map<string, string[]>();
@@ -84,7 +84,7 @@
       class="absolute w-[10.5%] -translate-x-1/2 -translate-y-1/2"
       style:left="{x(cell.coord.col)}%" style:top="{y(cell.coord.row)}%"
     >
-      <Cell kind={cell.kind} color={player?.color} active={player?.index === game_store.state.current_player} />
+      <Cell kind={cell.kind} color={player?.color} active={player?.index === game_store.state.current_player} inner={cell.inner} />
     </div>
   {/each}
   {#each positions as p (p.piece.id)}
@@ -95,7 +95,7 @@
       <div class="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2"
         style:left="{(p.offset % columns + 0.5) * 100 / columns}%"
         style:top="{(Math.floor(p.offset / columns) + 0.5) * 100 / rows}%"
-        style:width="42%" style:height="42%">
+        style:width="50%" style:height="50%">
         <Piece
           color={p.color}
           paired={!!pair_for_piece(game_store.state, p.piece.id)}
@@ -108,4 +108,4 @@
     </div>
   {/each}
 </div>
-<p class="mt-2 text-center text-xs text-text/65">The active color marks the next step, inner entry and final approach.</p>
+<p class="mt-2 text-center text-xs text-text/70">Colored guide: next step · inner entry · home</p>

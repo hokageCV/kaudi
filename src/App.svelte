@@ -67,9 +67,32 @@
     onstart={start_game}
   />
 {:else}
-  <main class="min-h-screen flex flex-col items-center gap-3 p-3 sm:gap-4 sm:p-4 bg-background">
-  <header class="flex min-h-14 w-full items-center">
-    <h1 class="text-lg sm:text-xl font-semibold text-text">Kaudi</h1>
+  <main class="min-h-screen flex flex-col items-center gap-4 px-3 py-4 sm:gap-5 sm:p-6 bg-background">
+  <header class="flex w-full max-w-xl items-center justify-between gap-3">
+    <h1 class="font-serif text-2xl font-semibold tracking-tight text-text">Kaudi</h1>
+    <div class="flex shrink-0 gap-2">
+      <ThemeToggle {dark} ontoggle={toggle_theme} />
+      <button
+        type="button"
+        class="flex h-11 w-11 items-center justify-center rounded-full border border-text/25 bg-background text-text transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        aria-pressed={sound_on}
+        aria-label={sound_on ? "Mute game sounds" : "Enable game sounds"}
+        title={sound_on ? "Mute game sounds" : "Enable game sounds"}
+        onclick={() => {
+          sound_on = !sound_on;
+          set_sounds_enabled(sound_on);
+        }}
+      >
+        <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5 6.5 9H3v6h3.5l4.5 4V5Z" />
+          {#if sound_on}
+            <path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" />
+          {:else}
+            <path d="m16 9 5 6m0-6-5 6" />
+          {/if}
+        </svg>
+      </button>
+    </div>
   </header>
 
   <Board />
@@ -77,7 +100,18 @@
   <Shells onrestart={() => page = "welcome"} />
   <ComputerTurn />
 
-  <details class="w-full max-w-md text-sm text-text/75 border-t border-text/10 pt-3">
+  <details class="w-full max-w-xl text-sm text-text/75 border-t border-text/15 pt-3">
+    <summary class="min-h-8 cursor-pointer font-medium">Players ({game_store.state.players.length})</summary>
+    <ol class="mt-2 grid grid-cols-2 gap-2 pb-2 sm:grid-cols-3">
+      {#each game_store.state.players as player (player.index)}
+        <li class="flex min-w-0 items-center gap-2">
+          <span class="h-3 w-3 shrink-0 rounded-full border border-text/20" style:background-color={player.color} aria-hidden="true"></span>
+          <span class="min-w-0 break-words">{player.name}{player.controller === "computer" ? " · Computer" : ""}</span>
+        </li>
+      {/each}
+    </ol>
+  </details>
+  <details class="w-full max-w-xl text-sm text-text/75 border-t border-text/15 pt-3">
     <summary class="cursor-pointer font-medium">How to play</summary>
     <div class="mt-2 space-y-2">
        <p>Each player's pieces start on their marked house square and can move immediately on any roll. Pass the device to the human whose house is highlighted; computer seats take their own turns. Roll the four shells, then choose a highlighted piece. A 4 or 8 grants another toss: you can roll again first, then use your pending rolls in any order. Three consecutive 4s or 8s lose the turn and all pending rolls.</p>
@@ -92,28 +126,8 @@
   </main>
 {/if}
 
+{#if page !== "game"}
 <div class="fixed right-4 top-4 z-50 flex gap-2 sm:right-6 sm:top-6">
   <ThemeToggle {dark} ontoggle={toggle_theme} />
-  {#if page === "game"}
-    <button
-      type="button"
-      class="flex h-11 w-11 items-center justify-center rounded-full border border-text/25 bg-background text-text transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      aria-pressed={sound_on}
-      aria-label={sound_on ? "Mute game sounds" : "Enable game sounds"}
-      title={sound_on ? "Mute game sounds" : "Enable game sounds"}
-      onclick={() => {
-        sound_on = !sound_on;
-        set_sounds_enabled(sound_on);
-      }}
-    >
-      <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M11 5 6.5 9H3v6h3.5l4.5 4V5Z" />
-        {#if sound_on}
-          <path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" />
-        {:else}
-          <path d="m16 9 5 6m0-6-5 6" />
-        {/if}
-      </svg>
-    </button>
-  {/if}
 </div>
+{/if}

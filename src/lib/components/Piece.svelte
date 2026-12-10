@@ -13,7 +13,7 @@
 
 <button
   type="button"
-  class="relative w-full h-full flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text {highlighted
+  class="relative w-full h-full flex items-center justify-center rounded-full before:absolute before:-inset-1 before:rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text {highlighted
     ? 'cursor-pointer'
     : 'cursor-default'}"
   disabled={!highlighted}
