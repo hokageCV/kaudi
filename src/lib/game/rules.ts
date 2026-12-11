@@ -26,8 +26,8 @@ function find_piece(state: GameState, piece_id: string): Piece {
 }
 
 /**
- * Singles may share a non-house square with an opposing pair, but cannot
- * capture it. A moving pair captures opposing pairs and singles.
+ * Singles and pairs may share a non-house square with an opponent of the
+ * other kind, but only matching kinds can capture each other.
  */
 function captured_on_landing(
   state: GameState,
@@ -39,8 +39,7 @@ function captured_on_landing(
   if (is_safe_coord(coord, board)) return [];
   return pieces_at_coord(state, coord).filter((occupant) => {
     if (occupant.player_index === moving_piece.player_index) return false;
-    if (moving_pair) return true;
-    return !pair_for_piece(state, occupant.id);
+    return Boolean(moving_pair) === Boolean(pair_for_piece(state, occupant.id));
   });
 }
 
@@ -131,10 +130,10 @@ export function apply_action(state: GameState, action: Action): ActionResult {
     next.pairs = next.pairs.filter((pair) => !pair.includes(moving_pair[0]));
   }
 
-  // The bonus from a 4/8 is credited when tossed, not again when moved.
-  if (!grants_extra_turn(next.shell_value ?? 0) && (captured.length > 0 || reached_home)) {
-    next.extra_turn_queue += 1;
-  }
+  // A 4/8 already credited one toss; a two-piece reward still earns two total.
+  const roll_bonus = grants_extra_turn(next.shell_value ?? 0) ? 1 : 0;
+  const reward = Math.max(captured.length, reached_home ? (moving_pair ? 2 : 1) : 0);
+  next.extra_turn_queue += Math.max(0, reward - roll_bonus);
 
   if (player.pieces.every((p) => p.progress === home_index)) next.winner = player.index;
 

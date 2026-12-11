@@ -33,17 +33,18 @@ Chowka Bara variants may use different starting, capture, and finish rules.
 - After an even roll, you may select two unpaired pieces on your starting
   house to form a pair and move them together on that roll. A roll of 4
   moves both pieces 2 squares.
-- Only an opposing pair can capture a pair. A single can share a non-house
-  square with an opposing pair without capturing it, then move away on a
-  later turn. A moving pair can capture both opposing singles and pairs;
-  captured pieces return to their starting squares.
+- Only an opposing pair can capture a pair, and a pair can only capture an
+  opposing pair. Singles and pairs can share a non-house square without
+  capturing each other. Captured pieces return to their starting squares.
 - A pair splits immediately on landing on any marked house. Both pieces
   remain there and move independently afterward. Both can finish together.
 - Rolling 4 or 8 grants another toss. You may take that toss before moving;
   each rolled value remains available to move later, in any order. Capturing
   or reaching home also grants another toss (these rewards do not add together
   with a 4/8 for the same move). The turn passes when all rolled values are
-  used and no tosses remain. Three consecutive Chowka/Ashta tosses forfeit
+  used and no tosses remain. Capturing a pair or bringing a pair home grants
+  two tosses instead of one, including on a 4/8 move (whose toss is already
+  credited). Three consecutive Chowka/Ashta tosses forfeit
   the turn and discard all pending rolls. Rolls with no legal move are passed.
 
 The game saves locally in the browser. The welcome page can continue a saved

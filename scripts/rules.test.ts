@@ -182,6 +182,7 @@ test("odd rolls cannot start a pair, and fewer than two pieces at start cannot e
 test("a newly formed pair captures an opposing pair on its first move", () => {
   const state = create_initial_state();
   state.shell_value = 4;
+  state.extra_turn_queue = 1; // credited when the 4 was tossed
   state.players[1].pieces[0].progress = 14; // top's outer square 2
   state.players[1].pieces[1].progress = 14;
   state.pairs.push(["p1-0", "p1-1"]);
@@ -192,6 +193,7 @@ test("a newly formed pair captures an opposing pair on its first move", () => {
   assert.deepEqual(result.state.pairs, [["p0-0", "p0-1"]]);
   assert.equal(result.state.players[1].pieces[0].progress, 0);
   assert.equal(result.state.players[1].pieces[1].progress, 0);
+  assert.equal(result.state.extra_turn_queue, 2); // 4 already granted the first toss
 });
 
 test("a third piece can share a pair's square without joining it", () => {
@@ -227,9 +229,19 @@ test("a pair captures another pair, returning both victims to start", () => {
   assert.equal(result.state.players[1].pieces[1].progress, 13);
   assert.deepEqual(result.state.pairs, [["p1-0", "p1-1"]]);
   assert.equal(result.state.current_player, 1);
+  assert.equal(result.state.extra_turn_queue, 2);
+  const first_bonus = roll_for_current_player(result.state, {
+    value: 1, full_faces: [false, true, true, true],
+  });
+  assert.equal(first_bonus.extra_turn_queue, 1);
+  const second_bonus = roll_for_current_player(first_bonus, {
+    value: 2, full_faces: [false, false, true, true],
+  });
+  assert.equal(second_bonus.extra_turn_queue, 0);
+  assert.equal(second_bonus.current_player, 1);
 });
 
-test("a pair can capture a single and both partners finish together", () => {
+test("a pair coexists with a single and both partners finish together", () => {
   const state = create_initial_state();
   state.players[0].pieces[0].progress = 0;
   state.players[0].pieces[1].progress = 0;
@@ -239,9 +251,10 @@ test("a pair can capture a single and both partners finish together", () => {
   const capture = play_action(state, {
     kind: "move_pair", piece_id: "p0-0", target_progress: 1,
   });
-  assert.equal(capture.captured_count, 1);
-  assert.equal(capture.state.players[1].pieces[0].progress, 0);
-  assert.equal(capture.state.players[0].has_captured, true);
+  assert.equal(capture.captured_count, 0);
+  assert.equal(capture.state.players[1].pieces[0].progress, 13);
+  assert.equal(capture.state.players[0].has_captured, false);
+  assert.equal(capture.state.current_player, 1);
 
   const finish = create_initial_state();
   finish.players[0].has_captured = true;
@@ -256,6 +269,38 @@ test("a pair can capture a single and both partners finish together", () => {
   assert.equal(home.state.players[0].pieces[0].progress, HOME_INDEX);
   assert.equal(home.state.players[0].pieces[1].progress, HOME_INDEX);
   assert.deepEqual(home.state.pairs, []);
+  assert.equal(home.state.extra_turn_queue, 2);
+  assert.equal(home.state.current_player, 0);
+});
+
+test("a moving pair captures only the opposing pair on a shared square", () => {
+  const state = create_initial_state();
+  state.players[1].pieces[0].progress = 13;
+  state.players[1].pieces[1].progress = 13;
+  state.players[1].pieces[2].progress = 13;
+  state.pairs.push(["p1-0", "p1-1"]);
+  state.shell_value = 2;
+  const result = play_action(state, {
+    kind: "start_pair", piece_id: "p0-0", partner_id: "p0-1", target_progress: 1,
+  });
+  assert.equal(result.captured_count, 2);
+  assert.equal(result.state.players[1].pieces[2].progress, 13);
+  assert.equal(result.state.extra_turn_queue, 2);
+});
+
+test("a pair finish on a 4 earns two tosses total", () => {
+  const state = create_initial_state();
+  state.players[0].has_captured = true;
+  state.players[0].pieces[0].progress = HOME_INDEX - 2;
+  state.players[0].pieces[1].progress = HOME_INDEX - 2;
+  state.pairs.push(["p0-0", "p0-1"]);
+  state.shell_value = 4;
+  state.extra_turn_queue = 1;
+  const result = play_action(state, {
+    kind: "move_pair", piece_id: "p0-0", target_progress: HOME_INDEX,
+  });
+  assert.equal(result.state.extra_turn_queue, 2);
+  assert.equal(result.state.current_player, 0);
 });
 
 test("a pair detaches immediately on any marked house", () => {

@@ -69,10 +69,11 @@ function make_game_store() {
     } else if (result.captured_player_index !== null) {
       play_sound("capture");
       const victim_name = state.players[result.captured_player_index].name;
-      last_message = `${actor_name} captured ${victim_name}'s ${result.captured_count === 1 ? "piece" : `${result.captured_count} pieces`} — extra turn!`;
+      last_message = `${actor_name} captured ${victim_name}'s ${result.captured_count === 1 ? "piece" : `${result.captured_count} pieces`} — ${result.captured_count === 1 ? "extra turn" : `${result.captured_count} extra turns`}!`;
     } else if (result.reached_home) {
       play_sound("home");
-      last_message = `${actor_name} brought a piece home — extra turn!`;
+      const pair_finished = action.kind !== "move";
+      last_message = `${actor_name} brought ${pair_finished ? "two pieces" : "a piece"} home — ${pair_finished ? "2 extra turns" : "extra turn"}!`;
     } else {
       play_sound("move");
       last_message = "";
