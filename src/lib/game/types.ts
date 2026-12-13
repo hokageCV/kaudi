@@ -31,7 +31,7 @@ export interface GameState {
   shell_faces: boolean[] | null; // true = full side up, false = slit side up
   banked_rolls: { value: number; faces: boolean[] }[];
   extra_turn_queue: number; // extra rolls earned but not yet tossed
-  streak_count: number; // consecutive Chowka/Ashta rolls this turn, caps at 3
+  streak_count: number; // consecutive 4/8 tosses with no intervening consumed roll
   winner: number | null;
   players: Player[];
   pairs: [string, string][]; // linked pieces move together until landing on a house

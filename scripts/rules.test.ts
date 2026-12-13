@@ -400,19 +400,15 @@ test("an unusable roll near the center passes to the next player", () => {
   assert.equal(can_roll(next), true);
 });
 
-test("three consecutive bonus rolls forfeit the turn", () => {
+test("three consecutive bonus rolls forfeit when all rolls remain pending", () => {
   const random = Math.random;
   Math.random = () => 0; // all four full sides up => 4
   try {
     let state = create_initial_state();
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       state = roll_for_current_player(state);
-      assert.equal(state.shell_value, 4);
-      state = play_action(state, {
-        kind: "move", piece_id: `p0-${i}`, target_progress: 4,
-      }).state;
+      if (i < 2) assert.equal(state.shell_value, 4);
     }
-    state = roll_for_current_player(state);
     assert.equal(state.current_player, 1);
     assert.equal(state.shell_value, null);
     assert.equal(state.streak_count, 0);
@@ -473,6 +469,25 @@ test("three consecutive bonus tosses discard every banked roll", () => {
   } finally {
     Math.random = random;
   }
+});
+
+test("moving a pending roll breaks the consecutive bonus-toss streak", () => {
+  let state = create_initial_state();
+  state = roll_for_current_player(state, { value: 4, full_faces: [true, true, true, true] });
+  state = roll_for_current_player(state, { value: 8, full_faces: [false, false, false, false] });
+
+  state = select_roll(state, 0); // Move the 4 while the 8 remains pending.
+  state = play_action(state, {
+    kind: "move", piece_id: "p0-0", target_progress: 4,
+  }).state;
+  assert.equal(state.shell_value, 8);
+  assert.equal(state.streak_count, 0);
+
+  state = roll_for_current_player(state, { value: 8, full_faces: [false, false, false, false] });
+  assert.equal(state.current_player, 0);
+  assert.equal(state.shell_value, 8);
+  assert.equal(state.streak_count, 1);
+  assert.deepEqual(state.banked_rolls.map((roll) => roll.value), [8]);
 });
 
 test("a capture on a bonus roll does not add another toss", () => {

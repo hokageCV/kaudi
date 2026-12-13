@@ -43,6 +43,9 @@ export function create_initial_state(player_count = 4): GameState {
 /** Consume the selected roll; continue with banked rolls, a bonus toss, or the next player. */
 function advance_or_continue(state: GameState): GameState {
   const next = structuredClone(state);
+  // The 4/8 streak only counts while every roll in it is still pending.
+  // Consuming or passing a roll breaks the streak, even if more rolls remain.
+  next.streak_count = 0;
   const following = next.banked_rolls.shift();
   next.shell_value = following?.value ?? null;
   next.shell_faces = following?.faces ?? null;
