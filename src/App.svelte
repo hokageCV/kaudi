@@ -48,8 +48,11 @@
     }
   }
 
-  function start_game(players: Pick<Player, "name" | "color" | "shape" | "controller">[]) {
-    game_store.start_game(players);
+  function start_game(
+    players: Pick<Player, "name" | "color" | "shape" | "controller">[],
+    pass_turn_if_no_moves: boolean,
+  ) {
+    game_store.start_game(players, pass_turn_if_no_moves);
     page = "game";
   }
 </script>

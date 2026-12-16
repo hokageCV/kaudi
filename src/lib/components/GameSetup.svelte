@@ -6,7 +6,10 @@
   interface Props {
     replacing: boolean;
     onback: () => void;
-    onstart: (players: Pick<Player, "name" | "color" | "shape" | "controller">[]) => void;
+    onstart: (
+      players: Pick<Player, "name" | "color" | "shape" | "controller">[],
+      pass_turn_if_no_moves: boolean,
+    ) => void;
   }
 
   let { replacing, onback, onstart }: Props = $props();
@@ -23,6 +26,7 @@
     controller: "human" as "human" | "computer",
   })));
   let player_count = $state(2);
+  let pass_turn_if_no_moves = $state(true);
   const active_seats = $derived(player_count <= 2 ? [0, 2] :
     Array.from({ length: player_count }, (_, index) => index));
   const solo = $derived(player_count === 1);
@@ -52,7 +56,7 @@
       color: active_players[index].color,
       shape: active_players[index].shape,
       controller: controller_for(seat, active_players[index]),
-    })));
+    })), pass_turn_if_no_moves);
   }
 </script>
 
@@ -84,6 +88,17 @@
             {solo ? "You play from Top; the computer plays from Bottom." : player_count === 2 ? "Two players sit opposite: top and bottom." : player_count > 4 ? `A ${player_count === 5 ? "pentagon" : "hexagon"} board, one side per seat.` : "Players take turns in the seat order shown below."}
         </p>
       </fieldset>
+      <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-text/15 bg-background/85 px-4 py-3">
+        <input type="checkbox" bind:checked={pass_turn_if_no_moves}
+          aria-describedby="pass-turn-description"
+          class="mt-0.5 size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" />
+        <span>
+          <span class="block text-sm font-semibold">Pass turn when no valid moves</span>
+          <span id="pass-turn-description" class="mt-1 block text-sm text-text/65">
+            If no pending roll can move a piece and no bonus toss remains, the turn passes. Turn this off to toss again instead.
+          </span>
+        </span>
+      </label>
       <div class="grid gap-4 sm:grid-cols-2">
         {#each active_seats as seat, index (seat)}
           {@const player = active_players[index]}

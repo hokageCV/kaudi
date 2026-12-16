@@ -1,7 +1,6 @@
 import {
   create_initial_state,
   roll_for_current_player,
-  get_valid_actions,
   play_action,
   resume_game,
   can_roll,
@@ -83,7 +82,11 @@ function make_game_store() {
       last_message = `${actor_name} brought ${pair_finished ? "two pieces" : "a piece"} home — ${pair_finished ? "2 extra turns" : "extra turn"}!`;
     } else {
       play_sound("move");
-      last_message = "";
+      last_message = result.state.shell_value !== null && state.shell_value === null
+        ? (state.current_player !== actor_index
+          ? "No valid moves left — turn passed."
+          : "No valid moves left — roll again.")
+        : "";
     }
     save_state(state);
     has_saved_game = true;
@@ -110,7 +113,10 @@ function make_game_store() {
     has_saved_game = true;
   }
 
-  function start_game(players: Pick<Player, "name" | "color" | "shape" | "controller">[]) {
+  function start_game(
+    players: Pick<Player, "name" | "color" | "shape" | "controller">[],
+    pass_turn_if_no_moves = true,
+  ) {
     if (players.length < 2 || players.length > 6 ||
         !players.some((player) => player.controller === "human") ||
         players.some((player) => player.controller !== "human" && player.controller !== "computer") ||
@@ -121,7 +127,7 @@ function make_game_store() {
         new Set(players.map((player) => player.color)).size !== players.length) {
       throw new Error("2–6 players with distinct names and colors are required");
     }
-    const next = create_initial_state(players.length);
+    const next = create_initial_state(players.length, pass_turn_if_no_moves);
     for (let index = 0; index < players.length; index++) {
       next.players[index].name = players[index].name.trim();
       next.players[index].color = players[index].color;

@@ -22,6 +22,7 @@ function is_saved_state(value: unknown): value is GameState {
       value.banked_rolls === undefined)) return false;
   if (value.path_version !== undefined && value.path_version !== PATH_VERSION) return false;
   if (value.state_version !== undefined && value.state_version !== STATE_VERSION) return false;
+  if (value.pass_turn_if_no_moves !== undefined && typeof value.pass_turn_if_no_moves !== "boolean") return false;
   if (!Number.isInteger(value.current_player) || (value.current_player as number) < 0 ||
       (value.current_player as number) >= value.players.length) return false;
   if (value.shell_value !== null && ![1, 2, 3, 4, 8].includes(value.shell_value as number)) return false;
@@ -179,6 +180,7 @@ export function load_state(): GameState | null {
     detach_pairs_on_houses(parsed);
     restore_shell_faces(parsed);
     restore_banked_rolls(parsed);
+    parsed.pass_turn_if_no_moves ??= true;
     for (const player of parsed.players) {
       player.controller ??= "human";
       player.shape ??= "button";

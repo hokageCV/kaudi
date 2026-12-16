@@ -26,6 +26,7 @@ export interface Player {
 export interface GameState {
   path_version: number;
   state_version: number;
+  pass_turn_if_no_moves: boolean;
   current_player: number;
   shell_value: number | null;
   shell_faces: boolean[] | null; // true = full side up, false = slit side up
