@@ -6,10 +6,11 @@ import {
   resume_game,
   can_roll,
   select_roll,
+  continue_after_win,
 } from "../game/game";
 import { save_state, load_state, clear_state } from "../game/storage";
 import { COLOR_CHOICES, PIECE_SHAPES } from "../game/constants";
-import type { Action } from "../game/rules";
+import { player_has_finished, type Action } from "../game/rules";
 import type { GameState, Player } from "../game/types";
 import { play_sound } from "../game/sounds";
 import { roll_shells } from "../game/shells";
@@ -44,9 +45,11 @@ function make_game_store() {
     const settled = resume_game(rolled);
     state = settled.state;
     valid_actions = settled.actions;
-    if (state.current_player !== roller_index) {
+    if (state.shell_value === null) {
       no_moves_last_roll = true;
-      last_message = "No valid moves — turn passed.";
+      last_message = state.current_player === roller_index
+        ? "No valid moves — roll again."
+        : "No valid moves — turn passed.";
     } else if (valid_actions.length === 0) {
       last_message = "No move for this roll — roll again or use another pending roll.";
     }
@@ -56,6 +59,7 @@ function make_game_store() {
 
   function choose(action: Action) {
     const actor_index = state.current_player;
+    const previous_winner = state.winner;
     const result = play_action($state.snapshot(state), action);
     const settled = resume_game(result.state);
     state = settled.state;
@@ -63,9 +67,12 @@ function make_game_store() {
     no_moves_last_roll = false;
 
     const actor_name = state.players[actor_index].name;
-    if (state.winner !== null) {
+    if (state.winner !== previous_winner) {
       play_sound("win");
       last_message = `${actor_name} wins!`;
+    } else if (result.reached_home && player_has_finished(state, actor_index)) {
+      play_sound("home");
+      last_message = `${actor_name} brought all their pieces home!`;
     } else if (result.captured_player_index !== null) {
       play_sound("capture");
       const victim_name = state.players[result.captured_player_index].name;
@@ -80,6 +87,18 @@ function make_game_store() {
     }
     save_state(state);
     has_saved_game = true;
+  }
+
+  function keep_playing() {
+    const snapshot = $state.snapshot(state);
+    if (snapshot.winner === null) return;
+    const next = continue_after_win(snapshot);
+    if (next === snapshot) return;
+    state = next;
+    valid_actions = [];
+    no_moves_last_roll = false;
+    last_message = `${snapshot.players[snapshot.winner].name} won. Play continues.`;
+    save_state(state);
   }
 
   function use_roll(index: number) {
@@ -145,6 +164,7 @@ function make_game_store() {
     roll,
     use_roll,
     choose,
+    keep_playing,
     restart,
     start_game,
   };

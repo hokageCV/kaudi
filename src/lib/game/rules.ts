@@ -43,13 +43,21 @@ function captured_on_landing(
   });
 }
 
+export function is_game_over(state: GameState): boolean {
+  return state.winner !== null && (!state.keep_playing ||
+    state.players.every(({ index }) => player_has_finished(state, index)));
+}
+
 export function compute_valid_actions(state: GameState): Action[] {
-  if (state.winner !== null || state.shell_value === null) return [];
+  if (state.shell_value === null || is_game_over(state)) return [];
 
   const value = state.shell_value;
   const player = state.players[state.current_player];
   const board = board_for_player_count(state.players.length);
   const home_index = board.outer.length + board.inner.length;
+  // The last player cannot earn a capture once all opponents are home.
+  const can_enter_inner = player.has_captured || (state.keep_playing === true &&
+    state.players.every(({ index }) => index === player.index || player_has_finished(state, index)));
   const actions: Action[] = [];
 
   for (const piece of player.pieces) {
@@ -59,7 +67,7 @@ export function compute_valid_actions(state: GameState): Action[] {
     if (pair && pair[0] !== piece.id) continue; // one action moves both pieces
     if (pair && value % 2 !== 0) continue;
 
-    const target = advance_progress(piece, pair ? value / 2 : value, player.has_captured, board);
+    const target = advance_progress(piece, pair ? value / 2 : value, can_enter_inner, board);
     if (target === null) continue;
     actions.push({
       kind: pair ? "move_pair" : "move",
@@ -135,7 +143,7 @@ export function apply_action(state: GameState, action: Action): ActionResult {
   const reward = Math.max(captured.length, reached_home ? (moving_pair ? 2 : 1) : 0);
   next.extra_turn_queue += Math.max(0, reward - roll_bonus);
 
-  if (player.pieces.every((p) => p.progress === home_index)) next.winner = player.index;
+  if (next.winner === null && player_has_finished(next, player.index)) next.winner = player.index;
 
   return {
     state: next,
@@ -157,4 +165,8 @@ export function player_pieces_finished_count(
   return state.players[player_index].pieces.filter((p) =>
     p.progress === board.outer.length + board.inner.length)
     .length;
+}
+
+export function player_has_finished(state: GameState, player_index: number): boolean {
+  return player_pieces_finished_count(state, player_index) === state.players[player_index].pieces.length;
 }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { create_initial_state, resume_game, select_roll } from "../src/lib/game/game";
+import { can_roll, continue_after_win, create_initial_state, play_action, resume_game, roll_for_current_player, select_roll } from "../src/lib/game/game";
+import { choose_computer_step } from "../src/lib/game/computer";
 import { load_state, save_state } from "../src/lib/game/storage";
 import { HOME_INDEX, PATH_VERSION, STATE_VERSION } from "../src/lib/game/constants";
 
@@ -27,6 +28,54 @@ test("a saved roll restores its available moves", () => {
   assert.equal(resumed.actions.length, 4); // 3 is odd: no pair move
   assert.ok(resumed.actions.every((action) =>
     action.kind === "move" && action.target_progress === 3));
+});
+
+test("post-win play survives reload, skips finished seats, and lets the last player finish", () => {
+  values.clear();
+  const state = create_initial_state(3);
+  for (const player of state.players) {
+    for (const piece of player.pieces) piece.progress = HOME_INDEX;
+    player.pieces[0].progress = HOME_INDEX - 1;
+  }
+  state.players[2].controller = "computer";
+  state.players[2].pieces[0].progress = 15;
+  const one = { value: 1, full_faces: [false, true, true, true] };
+  const eight = { value: 8, full_faces: [false, false, false, false] };
+  const first_finish = { kind: "move", piece_id: "p0-0", target_progress: HOME_INDEX } as const;
+  const second_finish = { ...first_finish, piece_id: "p1-0" };
+
+  const win = play_action(roll_for_current_player(roll_for_current_player(state, eight), one), first_finish).state;
+  save_state(win);
+  const restored_win = load_state();
+  assert.ok(restored_win);
+  assert.equal(can_roll(restored_win), false);
+  const continued = continue_after_win(resume_game(restored_win).state);
+  assert.equal(continued.current_player, 1);
+  assert.equal(continued.shell_value, null);
+  assert.equal(continued.extra_turn_queue, 0);
+  assert.deepEqual(continued.banked_rolls, []);
+
+  const last_turn = play_action(roll_for_current_player(continued, one), second_finish).state;
+  save_state(last_turn);
+  const restored_turn = load_state();
+  assert.ok(restored_turn);
+  assert.equal(restored_turn.winner, 0);
+  assert.equal(restored_turn.current_player, 2);
+  assert.deepEqual(choose_computer_step(restored_turn), { kind: "roll" });
+
+  const inner_entry = { kind: "move", piece_id: "p2-0", target_progress: 16 } as const;
+  const after_entry = play_action(roll_for_current_player(restored_turn, one), inner_entry).state;
+  assert.equal(after_entry.current_player, 2); // Skip both finished players on wraparound.
+  assert.equal(after_entry.players[2].has_captured, false);
+  const final_roll = roll_for_current_player(after_entry, eight);
+  const step = choose_computer_step(final_roll);
+  assert.equal(step?.kind, "move");
+  if (step?.kind !== "move") throw new Error("expected a finishing move");
+  const complete = play_action(final_roll, step.action).state;
+  assert.equal(complete.winner, 0);
+  assert.equal(complete.players[2].pieces[0].progress, HOME_INDEX);
+  assert.equal(can_roll(complete), false);
+  assert.equal(choose_computer_step(complete), null);
 });
 
 test("an even saved roll restores the option to start a pair", () => {

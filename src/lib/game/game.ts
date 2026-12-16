@@ -3,7 +3,7 @@ import { PATH_VERSION, PIECES_PER_PLAYER, STATE_VERSION } from "./constants";
 import { PLAYER_COLORS, PLAYER_NAMES } from "./constants";
 import { board_for_player_count } from "./board";
 import { roll_shells, grants_extra_turn } from "./shells";
-import { compute_valid_actions, apply_action, type Action } from "./rules";
+import { compute_valid_actions, apply_action, is_game_over, player_has_finished, type Action } from "./rules";
 
 const STREAK_FORFEIT_LIMIT = 3;
 
@@ -52,13 +52,34 @@ function advance_or_continue(state: GameState): GameState {
   if (following || next.extra_turn_queue > 0) {
     return next;
   }
-  next.current_player = (next.current_player + 1) % next.players.length;
+  start_next_turn(next);
+  return next;
+}
+
+/** End a turn on a cloned state, discarding any rolls that belonged to that player. */
+function start_next_turn(next: GameState): void {
+  next.shell_value = null;
+  next.shell_faces = null;
+  next.banked_rolls = [];
+  next.extra_turn_queue = 0;
   next.streak_count = 0;
+  const previous = next.current_player;
+  do {
+    next.current_player = (next.current_player + 1) % next.players.length;
+  } while (next.keep_playing && next.current_player !== previous && player_has_finished(next, next.current_player));
+}
+
+export function continue_after_win(state: GameState): GameState {
+  if (state.winner === null || state.keep_playing ||
+      state.players.every(({ index }) => player_has_finished(state, index))) return state;
+  const next = structuredClone(state);
+  next.keep_playing = true;
+  start_next_turn(next);
   return next;
 }
 
 export function can_roll(state: GameState): boolean {
-  return state.winner === null && (state.shell_value === null || state.extra_turn_queue > 0);
+  return !is_game_over(state) && (state.shell_value === null || state.extra_turn_queue > 0);
 }
 
 /**
@@ -83,12 +104,7 @@ export function roll_for_current_player(
   next.streak_count = grants_extra_turn(value) ? next.streak_count + 1 : 0;
 
   if (next.streak_count >= STREAK_FORFEIT_LIMIT) {
-    next.extra_turn_queue = 0;
-    next.banked_rolls = [];
-    next.streak_count = 0;
-    next.shell_value = null;
-    next.shell_faces = null;
-    next.current_player = (next.current_player + 1) % next.players.length;
+    start_next_turn(next);
     return next;
   }
 
@@ -114,6 +130,7 @@ export function get_valid_actions(state: GameState): Action[] {
 
 /** Restore the action choices for a saved roll, or pass an unusable roll. */
 export function resume_game(state: GameState): { state: GameState; actions: Action[] } {
+  if (is_game_over(state)) return { state, actions: [] };
   let next = state;
   let actions = get_valid_actions(next);
   if (next.shell_value !== null && actions.length === 0 && next.extra_turn_queue === 0) {
@@ -149,20 +166,12 @@ export function play_action(state: GameState, action: Action): TurnEvent {
     throw new Error("invalid action for the current roll");
   }
   const result = apply_action(state, action);
-  if (result.state.winner !== null) {
-    return {
-      state: result.state,
-      captured_player_index: result.captured_player_index,
-      captured_count: result.captured_count,
-      reached_home: result.reached_home,
-    };
+  if (result.state.winner !== null && !result.state.keep_playing) return result;
+  if (player_has_finished(result.state, state.current_player)) {
+    start_next_turn(result.state);
+    return result;
   }
-  return {
-    state: advance_or_continue(result.state),
-    captured_player_index: result.captured_player_index,
-    captured_count: result.captured_count,
-    reached_home: result.reached_home,
-  };
+  return { ...result, state: advance_or_continue(result.state) };
 }
 
 /** Call when get_valid_actions returns [] after a roll — no move possible this roll. */

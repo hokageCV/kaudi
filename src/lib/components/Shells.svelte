@@ -2,6 +2,7 @@
   import { onDestroy } from "svelte";
   import Cowries3D from "./Cowries3D.svelte";
   import { can_roll } from "../game/game";
+  import { is_game_over } from "../game/rules";
   import { game_store } from "../stores/game.svelte";
   import { play_sound } from "../game/sounds";
   import { roll_shells } from "../game/shells";
@@ -13,6 +14,7 @@
   let { onrestart }: Props = $props();
   const game_state = $derived(game_store.state);
   const roll_available = $derived(can_roll(game_state));
+  const game_over = $derived(is_game_over(game_state));
   const computer_turn = $derived(game_state.players[game_state.current_player].controller === "computer");
   let is_rolling = $state(false);
   let pending_toss = $state<ReturnType<typeof roll_shells> | null>(null);
@@ -55,7 +57,7 @@
     <Cowries3D faces={game_state.shell_faces} landing_faces={pending_toss?.full_faces ?? null} rolling={is_rolling} />
   </div>
 
-  {#if is_rolling || (game_state.shell_value !== null && game_state.winner === null)}
+  {#if is_rolling || (game_state.shell_value !== null && !game_over)}
   <div aria-live="polite" class="text-center text-sm font-medium">
     {#if is_rolling}
       Tossing shells…
@@ -66,7 +68,7 @@
   </div>
   {/if}
 
-  {#if game_state.shell_value !== null && game_state.banked_rolls.length > 0 && game_state.winner === null}
+  {#if game_state.shell_value !== null && game_state.banked_rolls.length > 0 && !game_over}
     <div class="flex flex-wrap items-center justify-center gap-2 text-sm" aria-label="Pending rolls">
       <span>Pending:</span>
        <button type="button" class="rounded-full border-2 border-primary bg-primary/15 px-3 py-1 min-h-9"

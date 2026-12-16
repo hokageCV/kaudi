@@ -1,11 +1,12 @@
 <script lang="ts">
   import { choose_computer_step } from "../game/computer";
+  import { is_game_over } from "../game/rules";
   import { play_sound } from "../game/sounds";
   import { game_store } from "../stores/game.svelte";
 
   $effect(() => {
     const state = game_store.state;
-    if (state.winner !== null || state.players[state.current_player].controller !== "computer") return;
+    if (is_game_over(state) || state.players[state.current_player].controller !== "computer") return;
     const step = choose_computer_step($state.snapshot(state));
     if (!step) return;
 

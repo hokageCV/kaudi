@@ -1,6 +1,6 @@
 import { can_roll, get_valid_actions, select_roll } from "./game";
 import { board_for_player_count } from "./board";
-import { apply_action, compute_valid_actions, type Action } from "./rules";
+import { apply_action, compute_valid_actions, is_game_over, player_has_finished, type Action } from "./rules";
 import type { GameState } from "./types";
 
 export type ComputerStep =
@@ -46,7 +46,7 @@ function score_action(state: GameState, action: Action): number {
   const player_index = state.current_player;
   const player = state.players[player_index];
   const result = apply_action(state, action);
-  if (result.state.winner === player_index) return Infinity;
+  if (player_has_finished(result.state, player_index)) return Infinity;
 
   const next_player = result.state.players[player_index];
   const progress = player.pieces.reduce((sum, piece, index) => {
@@ -76,7 +76,7 @@ function score_action(state: GameState, action: Action): number {
 
 /** One decision at a time; compare all available rolls before committing to a move. */
 export function choose_computer_step(state: GameState, random = Math.random): ComputerStep | null {
-  if (state.winner !== null || state.players[state.current_player].controller !== "computer") return null;
+  if (is_game_over(state) || state.players[state.current_player].controller !== "computer") return null;
 
   let best = -Infinity;
   let choices: { index: number; action: Action }[] = [];

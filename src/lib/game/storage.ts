@@ -45,6 +45,8 @@ function is_saved_state(value: unknown): value is GameState {
       (value.streak_count as number) > 2) return false;
   if (value.winner !== null && (!Number.isInteger(value.winner) ||
       (value.winner as number) < 0 || (value.winner as number) >= value.players.length)) return false;
+  if (value.keep_playing !== undefined && typeof value.keep_playing !== "boolean") return false;
+  if (value.keep_playing && value.winner === null) return false;
 
   const seats = player_count === 2 ? [0, 2] : Array.from({ length: player_count }, (_, i) => i);
   const players_valid = value.players.every((player, index) =>

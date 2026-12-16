@@ -33,6 +33,7 @@ export interface GameState {
   extra_turn_queue: number; // extra rolls earned but not yet tossed
   streak_count: number; // consecutive 4/8 tosses with no intervening consumed roll
   winner: number | null;
+  keep_playing?: boolean; // absent in saves from before post-win play
   players: Player[];
   pairs: [string, string][]; // linked pieces move together until landing on a house
 }

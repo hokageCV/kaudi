@@ -5,7 +5,7 @@
   import { BOARD_GRID } from "../game/board";
   import { board_for_player_count } from "../game/board";
   import { path_for_player } from "../game/path";
-  import { pair_for_piece } from "../game/rules";
+  import { is_game_over, pair_for_piece } from "../game/rules";
   import { can_roll } from "../game/game";
   import { game_store } from "../stores/game.svelte";
   import type { PieceShape } from "../game/types";
@@ -139,7 +139,7 @@
           <Cell
             {kind}
             color={house?.color}
-            active={game_store.state.winner === null && house?.player_index === game_store.state.current_player}
+            active={!is_game_over(game_store.state) && house?.player_index === game_store.state.current_player}
             inner={row > 0 && row < 4 && col > 0 && col < 4}
           />
         {/each}
