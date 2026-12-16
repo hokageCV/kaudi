@@ -105,6 +105,11 @@ for (const count of [5, 6]) {
     assert.deepEqual(split.state.pairs, []);
     assert.equal(split.state.players[0].pieces[0].progress, 4);
     assert.equal(split.state.players[0].pieces[1].progress, 4);
+    split.state.current_player = 0;
+    split.state.shell_value = 2;
+    assert.ok(get_valid_actions(split.state).some((action) =>
+      action.kind === "start_pair" && action.piece_id === "p0-0" &&
+      action.partner_id === "p0-1" && action.target_progress === 5));
 
     const finishing = create_initial_state(count);
     finishing.players[0].has_captured = true;

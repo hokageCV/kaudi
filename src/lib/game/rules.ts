@@ -2,6 +2,7 @@ import type { GameState, GridCoord, Piece } from "./types";
 import { path_for_player } from "./path";
 import {
   advance_progress,
+  coord_for_piece,
   is_safe_coord,
   is_house_coord,
   pieces_at_coord,
@@ -82,14 +83,19 @@ export function compute_valid_actions(state: GameState): Action[] {
 
   if (value % 2 === 0) {
     const available = player.pieces.filter((piece) =>
-      piece.progress === 0 && !pair_for_piece(state, piece.id));
+      is_house_coord(coord_for_piece(piece, board), board) && !pair_for_piece(state, piece.id));
     for (let i = 0; i < available.length; i++) {
+      const piece = available[i];
+      const target = advance_progress(piece, value / 2, can_enter_inner, board);
+      if (target === null) continue;
       for (let j = i + 1; j < available.length; j++) {
+        const partner = available[j];
+        if (partner.progress !== piece.progress) continue;
         actions.push({
           kind: "start_pair",
-          piece_id: available[i].id,
-          partner_id: available[j].id,
-          target_progress: value / 2,
+          piece_id: piece.id,
+          partner_id: partner.id,
+          target_progress: target,
         });
       }
     }

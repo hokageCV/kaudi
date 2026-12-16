@@ -95,7 +95,8 @@
       <div class="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2"
         style:left="{(p.offset % columns + 0.5) * 100 / columns}%"
         style:top="{(Math.floor(p.offset / columns) + 0.5) * 100 / rows}%"
-        style:width="50%" style:height="50%">
+        style:width="{Math.min(50, 100 / columns)}%"
+        style:height="{Math.min(50, 100 / rows)}%">
         <Piece
           color={p.color}
           shape={p.shape}

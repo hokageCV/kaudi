@@ -339,15 +339,33 @@ test("a pair detaches immediately on any marked house", () => {
   }
 });
 
-test("a pair started on an 8 detaches on the next player's house", () => {
+test("an 8 can start a pair from another player's house and it splits at the next house", () => {
   const state = create_initial_state();
-  state.shell_value = 8;
-  const next = play_action(state, {
-    kind: "start_pair", piece_id: "p0-0", partner_id: "p0-1", target_progress: 4,
-  }).state;
+  for (const piece of state.players[0].pieces.slice(0, 3)) piece.progress = 4;
+  state.shell_value = 3;
+  assert.equal(get_valid_actions(state).some((action) => action.kind === "start_pair"), false);
+  state.shell_value = null;
+  const rolled = roll_for_current_player(state, {
+    value: 8, full_faces: [false, false, false, false],
+  });
+  const actions = get_valid_actions(rolled).filter((action) => action.kind === "start_pair");
+  assert.equal(actions.length, 3);
+  assert.ok(actions.every((action) => action.target_progress === 8 &&
+    action.piece_id !== "p0-3" && action.partner_id !== "p0-3"));
+
+  const { state: next, captured_count } = play_action(rolled, actions[0]);
   assert.deepEqual(next.pairs, []);
-  assert.equal(next.players[0].pieces[0].progress, 4);
-  assert.equal(next.players[0].pieces[1].progress, 4);
+  assert.equal(next.players[0].pieces[0].progress, 8);
+  assert.equal(next.players[0].pieces[1].progress, 8);
+  assert.equal(next.players[0].pieces[2].progress, 4);
+  assert.equal(captured_count, 0);
+
+  const rerolled = roll_for_current_player(next, {
+    value: 2, full_faces: [false, false, true, true],
+  });
+  assert.ok(get_valid_actions(rerolled).some((action) =>
+    action.kind === "start_pair" && action.piece_id === "p0-0" &&
+    action.partner_id === "p0-1" && action.target_progress === 9));
 });
 
 test("each player circles the inner box and enters the center from their own side", () => {

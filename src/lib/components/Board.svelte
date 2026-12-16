@@ -82,8 +82,13 @@
   function can_act(piece_id: string): boolean {
     if (computer_turn) return false;
     const pair = pair_for_piece(game_store.state, piece_id);
-    if (pairing) return starting_pair_actions.some((action) =>
-      action.piece_id === piece_id || action.partner_id === piece_id);
+    if (pairing) {
+      if (piece_id === selected_start_piece) return true;
+      return starting_pair_actions.some(({ piece_id: first, partner_id: second }) => {
+        if (piece_id !== first && piece_id !== second) return false;
+        return selected_start_piece === null || selected_start_piece === first || selected_start_piece === second;
+      });
+    }
     return game_store.valid_actions.some((action) =>
         action.kind !== "start_pair" && action.piece_id === (pair?.[0] ?? piece_id));
   }
@@ -161,8 +166,8 @@
             class="absolute pointer-events-auto -translate-x-1/2 -translate-y-1/2"
             style:left="{(p.offset_index % columns + 0.5) * (100 / columns)}%"
             style:top="{(Math.floor(p.offset_index / columns) + 0.5) * (100 / rows)}%"
-            style:width="42%"
-            style:height="42%"
+            style:width="{Math.min(42, 100 / columns)}%"
+            style:height="{Math.min(42, 100 / rows)}%"
           >
             <Piece
               color={p.color}
@@ -195,7 +200,7 @@
     </button>
     {#if pairing}
       <p class="mt-1 text-center text-sm text-text/75">
-        {selected_start_piece ? "Select the second piece on your house." : "Select two pieces on your house."}
+        {selected_start_piece ? "Select a second piece on the same house." : "Select two of your pieces on the same house."}
       </p>
     {/if}
   {/if}

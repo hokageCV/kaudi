@@ -17,7 +17,7 @@
 
 <button
   type="button"
-  class="relative w-full h-full flex items-center justify-center rounded-full before:absolute before:-inset-1 before:rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text {highlighted
+  class="relative w-full h-full flex items-center justify-center rounded-full before:pointer-events-none before:absolute before:-inset-1 before:rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text {highlighted
     ? 'cursor-pointer'
     : 'cursor-default'}"
   disabled={!highlighted}
@@ -26,7 +26,7 @@
 >
   {#if highlighted}
     <span
-      class="absolute -inset-1 rounded-full bg-amber-300/80 blur-[5px]"
+      class="pointer-events-none absolute -inset-1 rounded-full bg-amber-300/80 blur-[5px]"
       aria-hidden="true"
     ></span>
   {/if}
