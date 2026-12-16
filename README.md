@@ -15,7 +15,8 @@ then select one of the highlighted pieces on the board. Pieces start on their
 home squares and can move immediately on any roll. A 4 or 8 lets you roll
 again before moving; choose pending rolls in any order. Two pieces meeting outside
 a house form a pair: it moves on even rolls at half speed, can be captured
-only by another pair, and separates on landing on any house.
+only by another pair, and separates on landing on any house. A square with
+a pair and at least one other piece acts as a safe house for everyone there.
 Select a highlighted piece on any board to move it. Captures unlock
 the path to the center. The first player to bring all four pieces home wins.
 See [RULES.md](RULES.md) for this game's complete variant rules.

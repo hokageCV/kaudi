@@ -35,7 +35,9 @@ Chowka Bara variants may use different starting, capture, and finish rules.
   moves both pieces 2 squares.
 - Only an opposing pair can capture a pair, and a pair can only capture an
   opposing pair. Singles and pairs can share a non-house square without
-  capturing each other. Captured pieces return to their starting squares.
+  capturing each other. A square already occupied by a pair and at least one
+  other piece acts as a safe house: nothing there can be captured, regardless
+  of who owns the extra piece. Captured pieces return to their starting squares.
 - A pair splits immediately on landing on any marked house. Both pieces
   remain there and move independently afterward. Both can finish together.
 - Rolling 4 or 8 grants another toss. You may take that toss before moving;

@@ -273,20 +273,31 @@ test("a pair coexists with a single and both partners finish together", () => {
   assert.equal(home.state.current_player, 0);
 });
 
-test("a moving pair captures only the opposing pair on a shared square", () => {
-  const state = create_initial_state();
-  state.players[1].pieces[0].progress = 13;
-  state.players[1].pieces[1].progress = 13;
-  state.players[1].pieces[2].progress = 13;
-  state.pairs.push(["p1-0", "p1-1"]);
-  state.shell_value = 2;
-  const result = play_action(state, {
-    kind: "start_pair", piece_id: "p0-0", partner_id: "p0-1", target_progress: 1,
+for (const third_owner of [0, 1, 2]) {
+  test(`a pair plus a third piece owned by player ${third_owner} protects the whole square`, () => {
+    const state = create_initial_state();
+    state.players[1].pieces[0].progress = 13;
+    state.players[1].pieces[1].progress = 13;
+    state.pairs.push(["p1-0", "p1-1"]);
+    const third_progress = [1, 13, 9][third_owner];
+    state.players[third_owner].pieces[2].progress = third_progress;
+
+    for (const action of [
+      { kind: "move", piece_id: "p0-0", target_progress: 1 },
+      { kind: "start_pair", piece_id: "p0-0", partner_id: "p0-1", target_progress: 1 },
+    ] as const) {
+      state.shell_value = action.kind === "move" ? 1 : 2;
+      const result = play_action(state, action);
+      assert.equal(result.captured_count, 0);
+      assert.equal(result.state.players[0].pieces[0].progress, 1);
+      assert.equal(result.state.players[1].pieces[0].progress, 13);
+      assert.equal(result.state.players[1].pieces[1].progress, 13);
+      assert.equal(result.state.players[third_owner].pieces[2].progress, third_progress);
+      assert.equal(result.state.players[0].has_captured, false);
+      assert.equal(result.state.extra_turn_queue, 0);
+    }
   });
-  assert.equal(result.captured_count, 2);
-  assert.equal(result.state.players[1].pieces[2].progress, 13);
-  assert.equal(result.state.extra_turn_queue, 2);
-});
+}
 
 test("a pair finish on a 4 earns two tosses total", () => {
   const state = create_initial_state();

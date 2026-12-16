@@ -26,8 +26,8 @@ function find_piece(state: GameState, piece_id: string): Piece {
 }
 
 /**
- * Singles and pairs may share a non-house square with an opponent of the
- * other kind, but only matching kinds can capture each other.
+ * A pair sharing its square with another piece protects everyone there.
+ * On other non-house squares, only matching kinds can capture each other.
  */
 function captured_on_landing(
   state: GameState,
@@ -37,7 +37,11 @@ function captured_on_landing(
   board?: Board,
 ): Piece[] {
   if (is_safe_coord(coord, board)) return [];
-  return pieces_at_coord(state, coord).filter((occupant) => {
+  const occupants = pieces_at_coord(state, coord);
+  if (occupants.length >= 3 && occupants.some((occupant) => pair_for_piece(state, occupant.id))) {
+    return [];
+  }
+  return occupants.filter((occupant) => {
     if (occupant.player_index === moving_piece.player_index) return false;
     return Boolean(moving_pair) === Boolean(pair_for_piece(state, occupant.id));
   });
