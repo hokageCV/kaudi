@@ -15,7 +15,8 @@
   const game_state = $derived(game_store.state);
   const roll_available = $derived(can_roll(game_state));
   const game_over = $derived(is_game_over(game_state));
-  const computer_turn = $derived(game_state.players[game_state.current_player].controller === "computer");
+  const active_player = $derived(game_state.players[game_state.current_player]);
+  const computer_turn = $derived(active_player.controller === "computer");
   let is_rolling = $state(false);
   let pending_toss = $state<ReturnType<typeof roll_shells> | null>(null);
   let roll_timeout: ReturnType<typeof setTimeout> | undefined;
@@ -88,8 +89,9 @@
 
   <button
     type="button"
-    class="min-h-12 min-w-44 rounded-xl bg-primary px-6 py-2 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45"
-     disabled={!roll_available || is_rolling || computer_turn}
+    class="min-h-12 min-w-44 rounded-xl px-6 py-2 text-sm font-semibold text-black shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45"
+    style:background-color={active_player.color}
+    disabled={!roll_available || is_rolling || computer_turn}
     onclick={handle_roll_click}
   >
     Roll shells
