@@ -4,7 +4,8 @@
   import { board_for_player_count } from "../game/board";
   import { path_for_seat } from "../game/path";
   import { pair_for_piece } from "../game/rules";
-  import { game_store } from "../stores/game.svelte";
+  import { room } from "../multiplayer/room.svelte";
+  const game_store = $derived(room.game);
 
   interface Props {
     can_act: (piece_id: string) => boolean;

@@ -5,10 +5,11 @@
   interface Props {
     has_saved_game: boolean;
     onnew: () => void;
+    onwifi: () => void;
     oncontinue: () => void;
   }
 
-  let { has_saved_game, onnew, oncontinue }: Props = $props();
+  let { has_saved_game, onnew, onwifi, oncontinue }: Props = $props();
   let share_status = $state("");
 
   async function share_page() {
@@ -56,7 +57,10 @@
             class="min-h-12 rounded-full bg-primary px-7 font-semibold text-white transition hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             onclick={onnew}
           >
-            Set up a game <span aria-hidden="true">↗</span>
+            One phone <span aria-hidden="true">↗</span>
+          </button>
+          <button type="button" class="min-h-12 rounded-full border border-primary/45 px-6 font-semibold hover:bg-primary/10" onclick={onwifi}>
+            Separate phones
           </button>
           {#if has_saved_game}
             <button

@@ -24,6 +24,7 @@ export interface Player {
 }
 
 export interface GameState {
+  wifi?: boolean;
   path_version: number;
   state_version: number;
   pass_turn_if_no_moves: boolean;

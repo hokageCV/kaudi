@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { game_store } from "../stores/game.svelte";
+  import { room } from "../multiplayer/room.svelte";
   import { is_game_over } from "../game/rules";
 
   interface Props {
@@ -7,7 +7,7 @@
   }
 
   let { onrestart }: Props = $props();
-  const state = $derived(game_store.state);
+  const state = $derived(room.game.state);
   const winner = $derived(state.winner !== null ? state.players[state.winner] : null);
 </script>
 
@@ -27,11 +27,13 @@
       <p class="text-lg font-semibold text-text">{winner.name} wins!</p>
       {#if state.keep_playing}
         <p class="text-sm text-text/75">Everyone brought their pieces home.</p>
+      {:else if room.role === "guest"}
+        <p>Waiting for the host to continue.</p>
       {:else}
         <button
           type="button"
           class="text-sm px-4 py-2 rounded-md border border-primary text-primary min-h-11 hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          onclick={game_store.keep_playing}
+          onclick={() => room.continue()}
         >
           Keep playing
         </button>
@@ -39,12 +41,9 @@
       <button
         type="button"
         class="text-sm px-4 py-2 rounded-md bg-primary text-white min-h-11"
-        onclick={() => {
-          game_store.restart();
-          onrestart();
-        }}
+        onclick={onrestart}
       >
-        Play again
+        {room.role ? "Leave game" : "Play again"}
       </button>
     </div>
   </div>

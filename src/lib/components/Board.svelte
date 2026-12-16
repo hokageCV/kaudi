@@ -7,7 +7,8 @@
   import { path_for_player } from "../game/path";
   import { is_game_over, pair_for_piece } from "../game/rules";
   import { can_roll } from "../game/game";
-  import { game_store } from "../stores/game.svelte";
+  import { room } from "../multiplayer/room.svelte";
+  const game_store = $derived(room.game);
   import type { PieceShape } from "../game/types";
 
   interface PlacedPiece {
@@ -80,7 +81,7 @@
   );
 
   function can_act(piece_id: string): boolean {
-    if (computer_turn) return false;
+    if (computer_turn || !room.can_act) return false;
     const pair = pair_for_piece(game_store.state, piece_id);
     if (pairing) {
       if (piece_id === selected_start_piece) return true;
@@ -94,7 +95,7 @@
   }
 
   function handle_click(piece_id: string) {
-    if (computer_turn) return;
+    if (computer_turn || !room.can_act) return;
     if (pairing) {
       if (selected_start_piece === piece_id) {
         selected_start_piece = null;
@@ -102,7 +103,7 @@
         const action = starting_pair_actions.find((action) =>
           (action.piece_id === selected_start_piece && action.partner_id === piece_id) ||
           (action.piece_id === piece_id && action.partner_id === selected_start_piece));
-        if (action) game_store.choose(action);
+        if (action) room.choose(action);
         selected_start_piece = null;
         pairing = false;
       } else {
@@ -113,7 +114,7 @@
     const pair = pair_for_piece(game_store.state, piece_id);
     const action = game_store.valid_actions.find((a) =>
       a.kind !== "start_pair" && a.piece_id === (pair?.[0] ?? piece_id));
-    if (action) game_store.choose(action);
+    if (action) room.choose(action);
   }
 </script>
 
@@ -125,6 +126,8 @@
       <p class="text-sm text-text/75">
         {#if computer_turn}
           Playing…
+        {:else if !room.can_act}
+          {room.toss ? "Tossing shells…" : "Waiting for the next move…"}
         {:else if game_store.state.shell_value !== null && game_store.valid_actions.length > 0}
           Choose a highlighted piece{game_store.state.extra_turn_queue > 0 ? ", or roll again" : ""}
         {:else if roll_available}
@@ -186,7 +189,7 @@
   {:else}
     <PolygonBoard {can_act} onpiececlick={handle_click} {pairing} {selected_start_piece} />
   {/if}
-   {#if starting_pair_actions.length > 0 && !computer_turn}
+   {#if starting_pair_actions.length > 0 && !computer_turn && room.can_act}
     <button
       type="button"
       class="mt-2 block mx-auto rounded-md px-3 py-2 text-sm bg-secondary/30 hover:bg-secondary/50"

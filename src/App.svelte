@@ -9,6 +9,8 @@
   import ComputerTurn from "./lib/components/ComputerTurn.svelte";
   import type { Player } from "./lib/game/types";
   import { game_store } from "./lib/stores/game.svelte";
+  import { room } from "./lib/multiplayer/room.svelte";
+  import Lobby from "./lib/components/Lobby.svelte";
   import { set_sounds_enabled, sounds_enabled } from "./lib/game/sounds";
 
   const THEME_KEY = "kaudi-theme";
@@ -21,7 +23,7 @@
     }
   }
 
-  let page = $state<"welcome" | "setup" | "game">("welcome");
+  let page = $state<"welcome" | "setup" | "wifi" | "host" | "game">("welcome");
   let sound_on = $state(sounds_enabled());
   let dark = $state(document.documentElement.classList.contains("dark"));
 
@@ -52,8 +54,15 @@
     players: Pick<Player, "name" | "color" | "shape" | "controller">[],
     pass_turn_if_no_moves: boolean,
   ) {
-    game_store.start_game(players, pass_turn_if_no_moves);
+    game_store.start_game(players, pass_turn_if_no_moves, page === "host");
+    if (page === "host") room.host();
     page = "game";
+  }
+
+  function leave() {
+    if (room.role) room.leave();
+    else game_store.restart();
+    page = "welcome";
   }
 </script>
 
@@ -61,18 +70,23 @@
   <Welcome
     has_saved_game={game_store.has_saved_game}
     onnew={() => page = "setup"}
-    oncontinue={() => page = "game"}
+    onwifi={() => page = "wifi"}
+    oncontinue={() => { if (game_store.state.wifi) room.host(); page = "game"; }}
   />
-{:else if page === "setup"}
+{:else if page === "setup" || page === "host"}
   <GameSetup
+    wifi={page === "host"}
     replacing={game_store.has_saved_game}
-    onback={() => page = "welcome"}
+    onback={() => page = page === "host" ? "wifi" : "welcome"}
     onstart={start_game}
   />
+{:else if page === "wifi" || (room.role && !room.playing)}
+  <Lobby onhost={() => page = "host"} onjoin={() => { room.join(); page = "game"; }}
+    onback={() => { room.leave(); page = "welcome"; }} />
 {:else}
   <main class="min-h-screen flex flex-col items-center gap-4 px-3 py-4 sm:gap-5 sm:p-6 bg-background">
   <header class="flex w-full max-w-xl items-center justify-between gap-3">
-    <h1 class="font-serif text-2xl font-semibold tracking-tight text-text">Kaudi</h1>
+    <h1 class="truncate font-serif text-2xl font-semibold tracking-tight text-text">Kaudi{room.role ? ` · ${room.game.state.players[room.seat].name} (you)` : ""}</h1>
     <div class="flex shrink-0 gap-2">
       <ThemeToggle {dark} ontoggle={toggle_theme} />
       <button
@@ -100,13 +114,13 @@
 
   <Board />
 
-  <Shells onrestart={() => page = "welcome"} />
-  <ComputerTurn />
+  <Shells onrestart={leave} />
+  {#if !room.role}<ComputerTurn />{/if}
 
   <details class="w-full max-w-xl text-sm text-text/75 border-t border-text/15 pt-3">
-    <summary class="min-h-8 cursor-pointer font-medium">Players ({game_store.state.players.length})</summary>
+    <summary class="min-h-8 cursor-pointer font-medium">Players ({room.game.state.players.length})</summary>
     <ol class="mt-2 grid grid-cols-2 gap-2 pb-2 sm:grid-cols-3">
-      {#each game_store.state.players as player (player.index)}
+      {#each room.game.state.players as player (player.index)}
         <li class="flex min-w-0 items-center gap-2">
           <span class="h-3 w-3 shrink-0 rounded-full border border-text/20" style:background-color={player.color} aria-hidden="true"></span>
           <span class="min-w-0 break-words">{player.name}{player.controller === "computer" ? " · Computer" : ""}</span>
@@ -117,15 +131,15 @@
   <details class="w-full max-w-xl text-sm text-text/75 border-t border-text/15 pt-3">
     <summary class="cursor-pointer font-medium">How to play</summary>
     <div class="mt-2 space-y-2">
-        <p>Each player's pieces start on their marked house square and can move immediately on any roll. Pass the device to the human whose house is highlighted; computer seats take their own turns. Roll the four shells, then choose a highlighted piece. A 4 or 8 grants another toss if you have a valid move; you can roll again first, then use your pending rolls in any order. If none of your pending rolls can move a piece, your turn ends. Three consecutive 4s or 8s lose the turn and all pending rolls.</p>
+        <p>Each player's pieces start on their marked house square and can move immediately on any roll. The highlighted house plays next. Roll the four shells, then choose a highlighted piece. A 4 or 8 grants another toss if you have a valid move; you can roll again first, then use your pending rolls in any order. If none of your pending rolls can move a piece, your turn ends. Three consecutive 4s or 8s lose the turn and all pending rolls.</p>
       <p>Count the cowries showing their slit side: one to three slits score 1–3. All slits down score 4; all slits up score 8.</p>
       <p>Travel around the outer ring. After a capture and a full outer lap, turn inward and circle the inner ring. Enter the center only from your house's side. Marked houses protect pieces. Bring all four pieces home to win.</p>
         <p>An even roll can move two pieces from your starting house as a pair for half the rolled distance. Pieces meeting outside a house also pair up. Pairs can only capture and be captured by pairs. A square already holding a pair and another piece acts as a safe house, whoever owns the extra piece. Capturing or finishing a pair earns two extra turns. A pair splits on any marked house.</p>
-      <p>The game saves in this browser. Restart clears your progress.</p>
+      <p>{room.role ? "The host saves progress. Pair again to resume after closing the page." : "The game saves in this browser. Restart clears your progress."}</p>
     </div>
   </details>
 
-    <WinDialog onrestart={() => page = "welcome"} />
+    <WinDialog onrestart={leave} />
   </main>
 {/if}
 

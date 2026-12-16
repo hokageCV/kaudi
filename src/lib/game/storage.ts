@@ -10,7 +10,7 @@ function is_record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function is_saved_state(value: unknown): value is GameState {
+export function is_saved_state(value: unknown): value is GameState {
   if (!is_record(value) || !Array.isArray(value.players) ||
       value.players.length < 2 || value.players.length > 6) return false;
   const player_count = value.players.length;
@@ -22,6 +22,7 @@ function is_saved_state(value: unknown): value is GameState {
       value.banked_rolls === undefined)) return false;
   if (value.path_version !== undefined && value.path_version !== PATH_VERSION) return false;
   if (value.state_version !== undefined && value.state_version !== STATE_VERSION) return false;
+  if (value.wifi !== undefined && typeof value.wifi !== "boolean") return false;
   if (value.pass_turn_if_no_moves !== undefined && typeof value.pass_turn_if_no_moves !== "boolean") return false;
   if (!Number.isInteger(value.current_player) || (value.current_player as number) < 0 ||
       (value.current_player as number) >= value.players.length) return false;
@@ -72,6 +73,7 @@ function is_saved_state(value: unknown): value is GameState {
     ),
   );
   if (!players_valid) return false;
+  if (value.wifi && value.players.some(player => player.controller !== "human")) return false;
   if (!value.players.some((player) => player.controller === "human" || player.controller === undefined)) return false;
 
   // Saves created before pairing was introduced have no pairs field.

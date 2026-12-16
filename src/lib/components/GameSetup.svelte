@@ -5,6 +5,7 @@
 
   interface Props {
     replacing: boolean;
+    wifi: boolean;
     onback: () => void;
     onstart: (
       players: Pick<Player, "name" | "color" | "shape" | "controller">[],
@@ -12,7 +13,7 @@
     ) => void;
   }
 
-  let { replacing, onback, onstart }: Props = $props();
+  let { replacing, wifi, onback, onstart }: Props = $props();
   let players = $state(PLAYER_NAMES.map((name, index) => ({
     name,
     color: PLAYER_COLORS[index] as string,
@@ -63,13 +64,13 @@
 <main class="min-h-screen bg-secondary px-4 py-7 text-text sm:px-8 sm:py-10">
   <div class="mx-auto max-w-4xl">
     <button type="button" class="min-h-11 text-sm font-medium text-text/70 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary" onclick={onback}>
-      ← Back to welcome
+      ← Back
     </button>
     <div class="mt-8 border-b border-text/15 pb-6 sm:mt-12">
       <p class="theme-label text-xs font-bold uppercase tracking-[.3em] text-primary">Before the first toss</p>
       <h1 class="mt-3 font-serif text-4xl tracking-tight sm:text-6xl">Gather your players.</h1>
       <p class="mt-4 max-w-xl text-sm leading-relaxed text-text/70 sm:text-base">
-          Play against the computer or fill two to six seats with people and computers. Name your seats and pick your colors.
+          {wifi ? "You’re the first player. Name each seat, then pair the other phones over Wi-Fi." : "Play against the computer or fill two to six seats with people and computers. Name your seats and pick your colors."}
       </p>
     </div>
 
@@ -77,7 +78,7 @@
       <fieldset>
           <legend class="mb-2 text-sm font-medium">Players</legend>
         <div class="flex gap-2">
-            {#each [1, 2, 3, 4, 5, 6] as count}
+            {#each wifi ? [2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6] as count}
             <label class="cursor-pointer rounded-full border px-5 py-2 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary {player_count === count ? 'border-primary bg-primary text-white' : 'border-text/25 bg-background hover:border-primary'}">
               <input type="radio" name="player-count" value={count} bind:group={player_count} class="sr-only" />
               {count}
@@ -107,7 +108,7 @@
             <div class="p-5 sm:p-6">
               <div class="flex items-center justify-between gap-3">
                 <p class="text-[10px] font-semibold uppercase tracking-[.16em] text-text/50">Seat {String(index + 1).padStart(2, "0")}</p>
-                {#if !solo}
+                  {#if !solo && !wifi}
                   <div class="inline-flex shrink-0 rounded-lg border border-text/15 bg-secondary/35 p-0.5" role="group" aria-label="Seat {index + 1} played by">
                     {#each ["human", "computer"] as controller}
                       <button
@@ -135,7 +136,7 @@
                     {/each}
                   </div>
                 {:else}
-                  <span class="rounded-full border border-text/15 px-3 py-1 text-xs font-medium text-text/65">{computer ? "Computer" : "Human"}</span>
+                  <span class="rounded-full border border-text/15 px-3 py-1 text-xs font-medium text-text/65">{wifi ? index === 0 ? "You" : "Guest" : computer ? "Computer" : "Human"}</span>
                 {/if}
               </div>
               <div class="mt-5">
@@ -191,7 +192,9 @@
 
       <div class="flex flex-col items-start justify-between gap-4 pt-3 sm:flex-row sm:items-center">
         <p class="max-w-md text-sm text-text/65">
-          {#if replacing}
+          {#if wifi}
+            {replacing ? "Pairing will replace the saved game on this phone." : "Progress is saved on the host phone."} Keep this page open while playing.
+          {:else if replacing}
             Starting a new game will replace the saved game on this device.
           {:else}
             Progress is saved on this device as you play.
@@ -205,7 +208,7 @@
           disabled={!valid}
           class="min-h-12 rounded-full bg-primary px-7 font-semibold text-white transition hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {replacing ? "Replace save & start" : "Start game"} <span aria-hidden="true">↗</span>
+          {wifi ? "Pair phones" : replacing ? "Replace save & start" : "Start game"} <span aria-hidden="true">↗</span>
         </button>
       </div>
     </form>

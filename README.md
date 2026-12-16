@@ -1,13 +1,14 @@
 # Kaudi
 
-A local cowrie-shell board game for one person against a computer or 2–6 people sharing a device. No accounts, server,
-or network connection are needed after the site loads.
+A cowrie-shell board game for one person against a computer or 2–6 people
+sharing a phone or playing on separate phones over Wi-Fi. No accounts or
+game server required.
 
 ![Kaudi welcome page](screenshots/hero.png)
 
 ## Play
 
-Open the welcome page, choose one to six human players, or continue a saved
+Choose **One phone**, set up the players, or continue a saved
 game. With one human, you play from Top against the computer at Bottom.
 Two to four players use the square board, five use a pentagon, and six use a hexagon.
 Pass the device to the player whose house is highlighted. Roll the shells,
@@ -26,6 +27,25 @@ Progress is saved in this browser's local storage after each action. Reload
 to return to the welcome page and continue, or choose **Restart game** to
 clear the save and set up a new game. Private browsing
 and browser storage restrictions may prevent saving.
+
+## Separate phones
+
+1. Open the same HTTPS site on every phone and connect to the same Wi-Fi.
+   Choose **Separate phones**. One player selects **Host a game**, sets up
+   all seats, and selects **Pair phones**. The host plays first.
+2. Each guest selects **Join a game**. The host selects **Pair phone** beside
+   that guest's seat. The guest scans the invitation inside Kaudi, then the
+   host scans the guest's reply. Both codes also work as copyable text.
+3. Once everyone is connected, the host selects **Start game**. Keep the
+   host page open. If a guest disconnects, play pauses until they reconnect
+   or the host pairs that seat again.
+
+The host saves progress in the usual save slot. After a host reload, select
+**Continue game**, pair the phones again, then start to resume the saved turn.
+Guests don't need a save. WebRTC sends game data directly between phones
+without signaling, STUN, or relay servers. Networks that isolate devices
+or block local discovery may prevent pairing. Try another Wi-Fi network
+or choose **One phone**.
 
 ## Run locally
 

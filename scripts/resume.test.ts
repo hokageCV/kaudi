@@ -15,6 +15,18 @@ Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
 });
 
+test("a host can resume a six-phone game with pending rolls and the same legal moves", () => {
+  const state = create_initial_state(6);
+  state.wifi = true;
+  state.current_player = 5;
+  const bonus = roll_for_current_player(state, { value: 4, full_faces: [true, true, true, true] });
+  const turn = roll_for_current_player(bonus, { value: 1, full_faces: [false, true, true, true] });
+  save_state(turn);
+  const restored = load_state();
+  assert.ok(restored);
+  assert.deepEqual(resume_game(restored), resume_game(turn));
+});
+
 test("a saved roll restores its available moves", () => {
   values.clear();
   const state = create_initial_state();

@@ -6,6 +6,7 @@ import {
   can_roll,
   select_roll,
   continue_after_win,
+  get_valid_actions,
 } from "../game/game";
 import { save_state, load_state, clear_state } from "../game/storage";
 import { COLOR_CHOICES, PIECE_SHAPES } from "../game/constants";
@@ -14,14 +15,26 @@ import type { GameState, Player } from "../game/types";
 import { play_sound } from "../game/sounds";
 import { roll_shells } from "../game/shells";
 
-function make_game_store() {
-  const saved = load_state();
+export function make_game_store(persistent = true) {
+  const saved = persistent ? load_state() : null;
   const resumed = resume_game(saved ?? create_initial_state());
   let state = $state<GameState>(resumed.state);
   let valid_actions = $state<Action[]>(resumed.actions);
   let has_saved_game = $state(saved !== null);
   let no_moves_last_roll = $state(false);
   let last_message = $state("");
+
+  function persist() {
+    if (!persistent) return;
+    save_state(state);
+    has_saved_game = true;
+  }
+
+  function receive(snapshot: GameState, message: string) {
+    state = snapshot;
+    valid_actions = get_valid_actions(snapshot);
+    last_message = message;
+  }
 
   function blocked_turn_message(previous_player: number): string {
     if (state.current_player === previous_player) return "No valid moves — roll again.";
@@ -43,7 +56,7 @@ function make_game_store() {
       state = rolled;
       valid_actions = [];
       last_message = `${state.players[roller_index].name} rolled Chowka/Ashta 3 times — turn forfeited.`;
-      save_state(state);
+      persist();
       return;
     }
 
@@ -56,8 +69,7 @@ function make_game_store() {
     } else if (valid_actions.length === 0) {
       last_message = "No move for this roll — roll again or use another pending roll.";
     }
-    save_state(state);
-    has_saved_game = true;
+    persist();
   }
 
   function choose(action: Action) {
@@ -92,8 +104,7 @@ function make_game_store() {
         (state.shell_value === null || state.current_player !== actor_index)) {
       last_message = blocked_turn_message(actor_index);
     }
-    save_state(state);
-    has_saved_game = true;
+    persist();
   }
 
   function keep_playing() {
@@ -105,7 +116,7 @@ function make_game_store() {
     valid_actions = [];
     no_moves_last_roll = false;
     last_message = `${snapshot.players[snapshot.winner].name} won. Play continues.`;
-    save_state(state);
+    persist();
   }
 
   function use_roll(index: number) {
@@ -113,13 +124,13 @@ function make_game_store() {
     state = settled.state;
     valid_actions = settled.actions;
     last_message = "";
-    save_state(state);
-    has_saved_game = true;
+    persist();
   }
 
   function start_game(
     players: Pick<Player, "name" | "color" | "shape" | "controller">[],
     pass_turn_if_no_moves = true,
+    wifi = false,
   ) {
     if (players.length < 2 || players.length > 6 ||
         !players.some((player) => player.controller === "human") ||
@@ -132,6 +143,7 @@ function make_game_store() {
       throw new Error("2–6 players with distinct names and colors are required");
     }
     const next = create_initial_state(players.length, pass_turn_if_no_moves);
+    if (wifi) next.wifi = true;
     for (let index = 0; index < players.length; index++) {
       next.players[index].name = players[index].name.trim();
       next.players[index].color = players[index].color;
@@ -142,8 +154,7 @@ function make_game_store() {
     valid_actions = [];
     no_moves_last_roll = false;
     last_message = "";
-    has_saved_game = true;
-    save_state(state);
+    persist();
   }
 
   function restart() {
@@ -151,7 +162,7 @@ function make_game_store() {
     valid_actions = [];
     no_moves_last_roll = false;
     last_message = "";
-    clear_state();
+    if (persistent) clear_state();
     has_saved_game = false;
   }
 
@@ -172,6 +183,7 @@ function make_game_store() {
       return last_message;
     },
     roll,
+    receive,
     use_roll,
     choose,
     keep_playing,
