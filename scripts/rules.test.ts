@@ -425,8 +425,9 @@ test("an unusable roll near the center passes to the next player", () => {
   assert.deepEqual(get_valid_actions(state), []);
   const next = resume_game(state).state;
   assert.equal(next.current_player, 1);
-  assert.equal(next.shell_value, null);
-  assert.equal(can_roll(next), true);
+  assert.equal(next.shell_value, 3);
+  assert.deepEqual(next.shell_faces, state.shell_faces);
+  assert.equal(can_roll(next), false);
 });
 
 test("three consecutive bonus rolls forfeit when all rolls remain pending", () => {

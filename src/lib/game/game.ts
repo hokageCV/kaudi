@@ -42,7 +42,7 @@ export function create_initial_state(player_count = 4, pass_turn_if_no_moves = t
 }
 
 /** Consume the selected roll; continue with banked rolls, a bonus toss, or the next player. */
-function advance_or_continue(state: GameState, pass_turn = true): GameState {
+function advance_or_continue(state: GameState): GameState {
   const next = structuredClone(state);
   // The 4/8 streak only counts while every roll in it is still pending.
   // Consuming or passing a roll breaks the streak, even if more rolls remain.
@@ -50,7 +50,7 @@ function advance_or_continue(state: GameState, pass_turn = true): GameState {
   const following = next.banked_rolls.shift();
   next.shell_value = following?.value ?? null;
   next.shell_faces = following?.faces ?? null;
-  if (following || next.extra_turn_queue > 0 || !pass_turn) {
+  if (following || next.extra_turn_queue > 0) {
     return next;
   }
   start_next_turn(next);
@@ -129,23 +129,35 @@ export function get_valid_actions(state: GameState): Action[] {
   return compute_valid_actions(state);
 }
 
-/** Find a playable roll, or settle a turn with no playable rolls or bonus tosses. */
+/** Find a playable roll, or pass the turn if none of the pending rolls can move. */
 export function resume_game(state: GameState): { state: GameState; actions: Action[] } {
   if (is_game_over(state)) return { state, actions: [] };
-  let next = state;
-  let actions = get_valid_actions(next);
-  if (next.shell_value !== null && actions.length === 0 && next.extra_turn_queue === 0) {
-    const usable_index = next.banked_rolls.findIndex((_, index) =>
-      get_valid_actions(select_roll(next, index)).length > 0);
-    if (usable_index !== -1) {
-      next = select_roll(next, usable_index);
-      actions = get_valid_actions(next);
-    } else {
-      // No pending roll can move anything; discard the whole bank.
-      next = advance_or_continue({ ...next, banked_rolls: [] }, next.pass_turn_if_no_moves);
+  const actions = get_valid_actions(state);
+  if (state.shell_value === null || actions.length > 0) return { state, actions };
+
+  for (let index = 0; index < state.banked_rolls.length; index++) {
+    const selected = select_roll(state, index);
+    const selected_actions = get_valid_actions(selected);
+    if (selected_actions.length > 0) {
+      return state.extra_turn_queue > 0 ? { state, actions } : { state: selected, actions: selected_actions };
     }
   }
-  return { state: next, actions };
+
+  const next = structuredClone(state);
+  start_next_turn(next);
+  if (state.pass_turn_if_no_moves && next.current_player !== state.current_player) {
+    next.shell_value = state.shell_value;
+    next.shell_faces = state.shell_faces;
+    const received_actions = get_valid_actions(next);
+    if (received_actions.length > 0) {
+      next.extra_turn_queue = grants_extra_turn(next.shell_value) ? 1 : 0;
+      return { state: next, actions: received_actions };
+    }
+    // Offer the roll only to the next player. If they cannot use it, they start with a toss.
+    next.shell_value = null;
+    next.shell_faces = null;
+  }
+  return { state: next, actions: [] };
 }
 
 export interface TurnEvent {

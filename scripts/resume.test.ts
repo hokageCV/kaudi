@@ -57,9 +57,10 @@ test("post-win play survives reload, skips finished seats, and lets the last pla
 
   const overshoot = roll_for_current_player(continued, { value: 2, full_faces: [false, false, true, true] });
   assert.equal(resume_game(overshoot).state.current_player, 2);
-  const retry = resume_game({ ...overshoot, pass_turn_if_no_moves: false }).state;
-  assert.equal(retry.current_player, 1);
-  assert.equal(can_roll(retry), true);
+  const passed = resume_game({ ...overshoot, pass_turn_if_no_moves: false }).state;
+  assert.equal(passed.current_player, 2);
+  assert.equal(passed.shell_value, null);
+  assert.equal(can_roll(passed), true);
 
   const last_turn = play_action(roll_for_current_player(continued, one), second_finish).state;
   save_state(last_turn);
@@ -247,58 +248,70 @@ test("saved pending rolls must have matching cowrie faces", () => {
   assert.equal(load_state(), null);
 });
 
-test("a saved roll with no moves passes the turn", () => {
+test("a saved roll with no moves is handed to the next player", () => {
   const state = create_initial_state();
   state.shell_value = 2;
   state.players[0].has_captured = true;
   for (const piece of state.players[0].pieces) piece.progress = HOME_INDEX - 1;
   const resumed = resume_game(state);
   assert.equal(resumed.state.current_player, 1);
-  assert.equal(resumed.state.shell_value, null);
-  assert.deepEqual(resumed.actions, []);
+  assert.equal(resumed.state.shell_value, 2);
+  assert.ok(resumed.actions.every((action) => action.piece_id.startsWith("p1-")));
+  assert.ok(resumed.actions.length > 0);
 });
 
-test("disabling the no-moves pass lets the same player toss after exhausting pending rolls", () => {
+test("a blocked bonus roll passes immediately, with the setup option controlling who gets the roll", () => {
   const state = create_initial_state(2, false);
   state.players[0].has_captured = true;
   for (const piece of state.players[0].pieces) piece.progress = HOME_INDEX;
   state.players[0].pieces[0].progress = HOME_INDEX - 1;
-  state.shell_value = 4;
-  state.shell_faces = [true, true, true, true];
-  state.banked_rolls = [{ value: 8, faces: [false, false, false, false] }];
-  state.extra_turn_queue = 1;
-  state.streak_count = 2;
-  assert.equal(resume_game(state).state, state, "leave a remaining bonus toss available");
+  state.shell_value = 8;
+  state.shell_faces = [false, false, false, false];
+  state.extra_turn_queue = 2;
+  state.streak_count = 1;
+  const four = { value: 4, full_faces: [true, true, true, true] };
+  const blocked = roll_for_current_player(state, four);
 
-  state.extra_turn_queue = 0;
-  save_state(state);
+  save_state(blocked);
   const restored = load_state();
   assert.ok(restored);
   assert.equal(restored.pass_turn_if_no_moves, false);
   const resumed = resume_game(restored);
-  assert.equal(resumed.state.current_player, 0);
+  assert.equal(resumed.state.current_player, 1);
   assert.equal(resumed.state.shell_value, null);
   assert.equal(resumed.state.shell_faces, null);
   assert.deepEqual(resumed.state.banked_rolls, []);
+  assert.equal(resumed.state.extra_turn_queue, 0);
   assert.equal(resumed.state.streak_count, 0);
   assert.deepEqual(resumed.actions, []);
   assert.equal(can_roll(resumed.state), true);
 
-  const legacy = JSON.parse(JSON.stringify(state));
+  const legacy = JSON.parse(JSON.stringify(blocked));
   delete legacy.pass_turn_if_no_moves;
   values.set("kaudi-save", JSON.stringify(legacy));
   const restored_legacy = load_state();
   assert.ok(restored_legacy);
   assert.equal(restored_legacy.pass_turn_if_no_moves, true);
-  assert.equal(resume_game(restored_legacy).state.current_player, 1);
+  const received = resume_game(restored_legacy);
+  assert.equal(received.state.current_player, 1);
+  assert.equal(received.state.shell_value, 4);
+  assert.deepEqual(received.state.shell_faces, four.full_faces);
+  assert.deepEqual(received.state.banked_rolls, []);
+  assert.equal(received.state.extra_turn_queue, 1);
+  assert.equal(received.state.streak_count, 0);
+  assert.ok(received.actions.length > 0);
+  save_state(received.state);
+  assert.deepEqual(resume_game(load_state()!), received);
 });
 
-test("a saved two-player roll that overshoots the center is discarded", () => {
+test("if the next player cannot use the roll, they start with their own toss", () => {
   values.clear();
-  const state = create_initial_state(2);
-  state.players[0].has_captured = true;
-  state.players[0].pieces.forEach((piece) => piece.progress = HOME_INDEX);
-  state.players[0].pieces[0].progress = HOME_INDEX - 1;
+  const state = create_initial_state(3);
+  for (const player of state.players.slice(0, 2)) {
+    player.has_captured = true;
+    for (const piece of player.pieces) piece.progress = HOME_INDEX;
+    player.pieces[0].progress = HOME_INDEX - 1;
+  }
   state.shell_value = 2;
   state.shell_faces = [true, false, true, false];
   save_state(state);
@@ -308,6 +321,7 @@ test("a saved two-player roll that overshoots the center is discarded", () => {
   const next = resume_game(restored).state;
   assert.equal(next.current_player, 1);
   assert.equal(next.shell_value, null);
+  assert.equal(can_roll(next), true);
 });
 
 test("saved pending rolls remain selectable in either order", () => {

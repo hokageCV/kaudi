@@ -47,9 +47,11 @@ Chowka Bara variants may use different starting, capture, and finish rules.
   used and no tosses remain. Capturing a pair or bringing a pair home grants
   two tosses instead of one, including on a 4/8 move (whose toss is already
   credited). Three consecutive Chowka/Ashta tosses with no intervening roll
-  used or passed forfeit the turn and discard all pending rolls. If no pending
-  roll has a legal move and no bonus toss remains, the turn passes by default.
-  Turn off this option in player setup to let the same player toss again.
+  used or passed forfeit the turn and discard all pending rolls. If none of
+  your pending rolls has a legal move, your turn ends even if you had a bonus
+  toss. By default, the next player receives the selected roll if they can use
+  it, including the usual bonus toss for a 4 or 8. If they cannot use it or
+  roll passing is turned off in player setup, they start with their own toss.
 
 The game saves locally in the browser. The welcome page can continue a saved
  game or set up a new 2–6 player game with custom names and distinct colors.

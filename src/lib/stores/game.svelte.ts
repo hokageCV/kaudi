@@ -23,6 +23,12 @@ function make_game_store() {
   let no_moves_last_roll = $state(false);
   let last_message = $state("");
 
+  function blocked_turn_message(previous_player: number): string {
+    if (state.current_player === previous_player) return "No valid moves — roll again.";
+    if (state.shell_value === null) return "No valid moves — turn passed.";
+    return `No valid moves — ${state.players[state.current_player].name} receives the ${state.shell_value}.`;
+  }
+
   function roll(toss?: ReturnType<typeof roll_shells>) {
     if (!can_roll(state)) return;
     no_moves_last_roll = false;
@@ -44,11 +50,9 @@ function make_game_store() {
     const settled = resume_game(rolled);
     state = settled.state;
     valid_actions = settled.actions;
-    if (state.shell_value === null) {
+    if (state.current_player !== roller_index || state.shell_value === null) {
       no_moves_last_roll = true;
-      last_message = state.current_player === roller_index
-        ? "No valid moves — roll again."
-        : "No valid moves — turn passed.";
+      last_message = blocked_turn_message(roller_index);
     } else if (valid_actions.length === 0) {
       last_message = "No move for this roll — roll again or use another pending roll.";
     }
@@ -82,11 +86,11 @@ function make_game_store() {
       last_message = `${actor_name} brought ${pair_finished ? "two pieces" : "a piece"} home — ${pair_finished ? "2 extra turns" : "extra turn"}!`;
     } else {
       play_sound("move");
-      last_message = result.state.shell_value !== null && state.shell_value === null
-        ? (state.current_player !== actor_index
-          ? "No valid moves left — turn passed."
-          : "No valid moves left — roll again.")
-        : "";
+      last_message = "";
+    }
+    if (state.winner === previous_winner && result.state.shell_value !== null &&
+        (state.shell_value === null || state.current_player !== actor_index)) {
+      last_message = blocked_turn_message(actor_index);
     }
     save_state(state);
     has_saved_game = true;

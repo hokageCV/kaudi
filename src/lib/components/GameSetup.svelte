@@ -93,9 +93,9 @@
           aria-describedby="pass-turn-description"
           class="mt-0.5 size-5 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" />
         <span>
-          <span class="block text-sm font-semibold">Pass turn when no valid moves</span>
+          <span class="block text-sm font-semibold">Pass the roll when there are no valid moves</span>
           <span id="pass-turn-description" class="mt-1 block text-sm text-text/65">
-            If no pending roll can move a piece and no bonus toss remains, the turn passes. Turn this off to toss again instead.
+            If none of your pending rolls can move a piece, your turn ends. With this on, the next player can use your current roll if they have a valid move. With it off, they roll the shells themselves.
           </span>
         </span>
       </label>
