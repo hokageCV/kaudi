@@ -150,7 +150,8 @@ export function resume_game(state: GameState): { state: GameState; actions: Acti
     next.shell_faces = state.shell_faces;
     const received_actions = get_valid_actions(next);
     if (received_actions.length > 0) {
-      next.extra_turn_queue = grants_extra_turn(next.shell_value) ? 1 : 0;
+      // The passed roll is extra; the next player still gets their usual toss.
+      next.extra_turn_queue = 1;
       return { state: next, actions: received_actions };
     }
     // Offer the roll only to the next player. If they cannot use it, they start with a toss.

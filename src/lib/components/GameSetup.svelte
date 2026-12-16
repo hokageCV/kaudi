@@ -95,7 +95,7 @@
         <span>
           <span class="block text-sm font-semibold">Pass the roll when there are no valid moves</span>
           <span id="pass-turn-description" class="mt-1 block text-sm text-text/65">
-            If none of your pending rolls can move a piece, your turn ends. With this on, the next player can use your current roll if they have a valid move. With it off, they roll the shells themselves.
+            If none of your pending rolls can move a piece, your turn ends. With this on, the next player can use your current roll in addition to their own toss. With it off, they only get their own toss.
           </span>
         </span>
       </label>

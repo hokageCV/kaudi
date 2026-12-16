@@ -26,7 +26,7 @@ function make_game_store() {
   function blocked_turn_message(previous_player: number): string {
     if (state.current_player === previous_player) return "No valid moves — roll again.";
     if (state.shell_value === null) return "No valid moves — turn passed.";
-    return `No valid moves — ${state.players[state.current_player].name} receives the ${state.shell_value}.`;
+    return `No valid moves — ${state.players[state.current_player].name} gets the ${state.shell_value} as an extra roll.`;
   }
 
   function roll(toss?: ReturnType<typeof roll_shells>) {

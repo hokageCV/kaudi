@@ -414,7 +414,7 @@ test("the inner lap requires a capture and the center requires an exact roll", (
   assert.equal(result.state.winner, 0);
 });
 
-test("an unusable roll near the center passes to the next player", () => {
+test("the next player can use a passed roll and still take their own toss", () => {
   const state = create_initial_state(2);
   state.players[0].has_captured = true;
   state.players[0].pieces.forEach((piece) => piece.progress = HOME_INDEX);
@@ -423,11 +423,23 @@ test("an unusable roll near the center passes to the next player", () => {
   state.shell_faces = [true, true, true, false];
 
   assert.deepEqual(get_valid_actions(state), []);
-  const next = resume_game(state).state;
+  const { state: next, actions } = resume_game(state);
   assert.equal(next.current_player, 1);
   assert.equal(next.shell_value, 3);
   assert.deepEqual(next.shell_faces, state.shell_faces);
-  assert.equal(can_roll(next), false);
+  assert.equal(can_roll(next), true);
+
+  const move = actions.find((action) => action.kind === "move");
+  assert.ok(move);
+  const after_move = play_action(next, move).state;
+  assert.equal(after_move.current_player, 1);
+  assert.equal(after_move.shell_value, null);
+  assert.equal(can_roll(after_move), true);
+
+  const own_toss = roll_for_current_player(after_move, { value: 2, full_faces: [true, true, false, false] });
+  assert.equal(own_toss.current_player, 1);
+  assert.equal(own_toss.shell_value, 2);
+  assert.equal(own_toss.extra_turn_queue, 0);
 });
 
 test("three consecutive bonus rolls forfeit when all rolls remain pending", () => {
