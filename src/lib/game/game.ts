@@ -7,7 +7,7 @@ import { compute_valid_actions, apply_action, is_game_over, player_has_finished,
 
 const STREAK_FORFEIT_LIMIT = 3;
 
-export function create_initial_state(player_count = 4): GameState {
+export function create_initial_state(player_count = 4, pass_turn_if_no_moves = true): GameState {
   const board = board_for_player_count(player_count);
   const seats = player_count === 2 ? [0, 2] : Array.from({ length: player_count }, (_, i) => i);
   const players: Player[] = Array.from({ length: player_count }, (_, index) => ({
@@ -28,6 +28,7 @@ export function create_initial_state(player_count = 4): GameState {
   return {
     path_version: PATH_VERSION,
     state_version: STATE_VERSION,
+    pass_turn_if_no_moves,
     current_player: 0,
     shell_value: null,
     shell_faces: null,
@@ -41,7 +42,7 @@ export function create_initial_state(player_count = 4): GameState {
 }
 
 /** Consume the selected roll; continue with banked rolls, a bonus toss, or the next player. */
-function advance_or_continue(state: GameState): GameState {
+function advance_or_continue(state: GameState, pass_turn = true): GameState {
   const next = structuredClone(state);
   // The 4/8 streak only counts while every roll in it is still pending.
   // Consuming or passing a roll breaks the streak, even if more rolls remain.
@@ -49,7 +50,7 @@ function advance_or_continue(state: GameState): GameState {
   const following = next.banked_rolls.shift();
   next.shell_value = following?.value ?? null;
   next.shell_faces = following?.faces ?? null;
-  if (following || next.extra_turn_queue > 0) {
+  if (following || next.extra_turn_queue > 0 || !pass_turn) {
     return next;
   }
   start_next_turn(next);
@@ -128,7 +129,7 @@ export function get_valid_actions(state: GameState): Action[] {
   return compute_valid_actions(state);
 }
 
-/** Restore the action choices for a saved roll, or pass an unusable roll. */
+/** Find a playable roll, or settle a turn with no playable rolls or bonus tosses. */
 export function resume_game(state: GameState): { state: GameState; actions: Action[] } {
   if (is_game_over(state)) return { state, actions: [] };
   let next = state;
@@ -141,7 +142,7 @@ export function resume_game(state: GameState): { state: GameState; actions: Acti
       actions = get_valid_actions(next);
     } else {
       // No pending roll can move anything; discard the whole bank.
-      while (next.shell_value !== null) next = skip_empty_roll(next);
+      next = advance_or_continue({ ...next, banked_rolls: [] }, next.pass_turn_if_no_moves);
     }
   }
   return { state: next, actions };
@@ -172,9 +173,4 @@ export function play_action(state: GameState, action: Action): TurnEvent {
     return result;
   }
   return { ...result, state: advance_or_continue(result.state) };
-}
-
-/** Call when get_valid_actions returns [] after a roll — no move possible this roll. */
-export function skip_empty_roll(state: GameState): GameState {
-  return advance_or_continue(state);
 }
